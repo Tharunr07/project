@@ -25,8 +25,8 @@ export const packages = [
     featured: true,
     popular: true,
     tags: ['Best Seller', 'Family Friendly'],
-    image: img.greenHills,
-    gallery: [img.greenHills, img.hillRailway, img.teaEstate, img.lakeBoats, img.viewpoint, img.hotelRoom],
+    image: img.hillRailway,
+    gallery: [img.hillRailway, img.teaEstate, img.greenHills, img.lakeBoats, img.viewpoint, img.hotelRoom],
     shortDescription:
       'The complete Ooty circuit at an easy pace — gardens, lake, Doddabetta, tea estates and the toy train.',
     overview:
@@ -130,8 +130,8 @@ export const packages = [
     featured: true,
     popular: true,
     tags: ['Two Hill Stations'],
-    image: img.heroMist,
-    gallery: [img.heroMist, img.greenHills, img.pineForest, img.cliffWalk, img.teaEstate, img.lakeSunset],
+    image: img.teaEstate,
+    gallery: [img.teaEstate, img.hillRailway, img.greenHills, img.pineForest, img.cliffWalk, img.lakeSunset],
     shortDescription:
       'Both Nilgiri favourites in one loop — three days in Ooty, two in Kodaikanal, one vehicle throughout.',
     overview:

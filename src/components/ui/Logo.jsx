@@ -2,9 +2,9 @@ import { Link } from 'react-router-dom'
 import { company } from '../../data/company'
 
 /**
- * Avengers Holidays wordmark. The mark is inline SVG rather than an image file
- * so it stays crisp at every size and can be recoloured for dark headers, the
- * admin sidebar and the printable bill.
+ * Avengers Holidays wordmark. The mark is rendered from the company logo image
+ * (/websitelogo.png) so it stays consistent across the site; object-fit: contain
+ * preserves its aspect ratio at every size.
  */
 
 const SIZES = {
@@ -15,21 +15,16 @@ const SIZES = {
 
 export function LogoMark({ size = 40, className = '' }) {
   return (
-    <svg
+    <img
+      src="/websitelogo.png"
+      alt={`${company.name} logo`}
       width={size}
       height={size}
-      viewBox="0 0 64 64"
       className={className}
-      role="img"
-      aria-label={`${company.name} emblem`}
-    >
-      <circle cx="32" cy="32" r="29" fill="currentColor" opacity="0.08" />
-      <circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" strokeWidth="3.4" />
-      {/* Compass needle — north in gold, south hollow */}
-      <path d="M32 10 L43.5 39 L32 32.5 Z" fill="#e4b347" />
-      <path d="M32 54 L20.5 25 L32 31.5 Z" fill="currentColor" opacity="0.55" />
-      <circle cx="32" cy="32" r="3.6" fill="currentColor" />
-    </svg>
+      style={{ height: size, width: 'auto', objectFit: 'contain' }}
+      loading="eager"
+      decoding="async"
+    />
   )
 }
 
@@ -37,6 +32,7 @@ export default function Logo({
   size = 'md',
   tone = 'dark',
   showTagline = true,
+  showName = true,
   to = '/',
   className = '',
 }) {
@@ -48,20 +44,22 @@ export default function Logo({
   const inner = (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       <LogoMark size={config.box} className={markColor} />
-      <span className="flex flex-col leading-none">
-        <span
-          className={`font-display font-extrabold tracking-tight ${config.title} ${titleColor}`}
-        >
-          Avengers<span className="text-crimson-500"> Holidays</span>
-        </span>
-        {showTagline && (
+      {showName && (
+        <span className="flex flex-col leading-none">
           <span
-            className={`mt-1 font-semibold tracking-[0.22em] uppercase ${config.sub} ${subColor}`}
+            className={`font-display font-extrabold tracking-tight ${config.title} ${titleColor}`}
           >
-            South India Specialists
+            Avengers<span className="text-crimson-500"> Holidays</span>
           </span>
-        )}
-      </span>
+          {showTagline && (
+            <span
+              className={`mt-1 font-semibold tracking-[0.22em] uppercase ${config.sub} ${subColor}`}
+            >
+              South India Specialists
+            </span>
+          )}
+        </span>
+      )}
     </span>
   )
 

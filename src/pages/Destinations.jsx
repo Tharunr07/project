@@ -72,20 +72,19 @@ export default function Destinations() {
   }, [data, query, category, sort])
 
   const hasFilters = query.trim() !== '' || category !== 'All'
-  const publishedCount = (data ?? []).length
 
   return (
     <>
       <Hero
-        size="detail"
+        size="listing"
         image={img.valley}
-        eyebrow="Where we travel"
-        title={`${publishedCount || 'South India'} destination${publishedCount === 1 ? '' : 's'} we know street by street`}
+        eyebrow="Explore South India"
+        title="Discover beautiful destinations, unforgettable experiences, and journeys designed around you."
         lead="Hill stations, backwaters, wildlife reserves and heritage towns across Tamil Nadu, Kerala and Karnataka — all within a comfortable drive of Coimbatore."
         breadcrumb={[{ label: 'Home', to: '/' }, { label: 'Destinations' }]}
       />
 
-      <section className="shell py-12 sm:py-16">
+      <section className="shell py-8 sm:py-12">
         {/* Filter bar */}
         <div className="rounded-3xl bg-white p-5 shadow-card sm:p-6">
           <div className="grid gap-4 lg:grid-cols-[1fr_auto]">

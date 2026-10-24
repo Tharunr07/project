@@ -404,11 +404,23 @@
 
 /* â”€â”€ Heading â€” brand + tagline â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .cinematic-hero__heading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.25rem;
   margin: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  font-family: 'Bodoni Moda', var(--font-display);
+  font-weight: 700;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 0.95;
+  font-size: clamp(2.75rem, 10vw, 7rem);
+  text-align: center;
+  color: #ffffff;
+  text-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.45),
+    0 6px 16px rgba(0, 0, 0, 0.5),
+    0 14px 36px rgba(0, 0, 0, 0.55);
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.4));
 }
 
 .cinematic-hero__brand {

@@ -11,6 +11,7 @@ import {
 } from '../firestore'
 import { db } from '../config'
 import { useSubscription } from '../hooks'
+import img from '../../data/images.js'
 
 /**
  * `destinations` collection service — PHASE 2B.
@@ -277,6 +278,78 @@ export async function seedDestinationContent() {
   } catch (error) {
     console.error('[Destinations] Content seed failed:', error.code ?? error.message, error)
     throw Object.assign(new Error('Could not backfill destination content.'), { cause: error })
+  }
+}
+
+/**
+ * Correct hero/card images for each destination — sourced from the static
+ * seed catalogue (src/data/destinations.js). Used by the backfill function
+ * to fix destinations that have wrong or missing images in Firestore.
+ */
+const CORRECT_IMAGES = {
+  ooty: {
+    heroImage: img.hillRailway,
+    cardImage: img.hillRailway,
+  },
+  kodaikanal: {
+    heroImage: 'https://images.unsplash.com/photo-1533587851505-d119e13fa0d7?auto=format&fit=crop&w=1600&q=72',
+    cardImage: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=800&q=72',
+  },
+  munnar: {
+    heroImage: 'https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=1600&q=72',
+    cardImage: 'https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=800&q=72',
+  },
+  coorg: {
+    heroImage: 'https://images.unsplash.com/photo-1523395243481-163f8f6155ab?auto=format&fit=crop&w=1600&q=72',
+    cardImage: 'https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?auto=format&fit=crop&w=800&q=72',
+  },
+  wayanad: {
+    heroImage: 'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=1600&q=72',
+    cardImage: 'https://images.unsplash.com/photo-1523395243481-163f8f6155ab?auto=format&fit=crop&w=800&q=72',
+  },
+  mysore: {
+    heroImage: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1600&q=72',
+    cardImage: 'https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=800&q=72',
+  },
+  pondicherry: {
+    heroImage: 'https://images.unsplash.com/photo-1505228395891-9a51e7e86bf6?auto=format&fit=crop&w=1600&q=72',
+    cardImage: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=72',
+  },
+  kerala: {
+    heroImage: 'https://images.unsplash.com/photo-1596176530529-78163a4f7af2?auto=format&fit=crop&w=1600&q=72',
+    cardImage: 'https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?auto=format&fit=crop&w=800&q=72',
+  },
+}
+
+/**
+ * Backfill correct hero/card images for destinations whose Firestore
+ * documents have wrong or mismatched images. Safe to re-run — only
+ * updates destinations whose current images differ from the canonical set.
+ */
+export async function seedDestinationImages() {
+  try {
+    const all = await fetchCollection(COLLECTION)
+    let updated = 0
+
+    for (const dest of all) {
+      const correct = CORRECT_IMAGES[dest.id]
+      if (!correct) continue
+
+      const fields = {}
+      if (dest.heroImage !== correct.heroImage) fields.heroImage = correct.heroImage
+      if (dest.cardImage !== correct.cardImage) fields.cardImage = correct.cardImage
+
+      if (Object.keys(fields).length > 0) {
+        await updateDocFields(COLLECTION, dest.id, fields)
+        updated++
+      }
+    }
+
+    console.log(`[Destinations] Backfilled images for ${updated} of ${all.length} destinations`)
+    return updated
+  } catch (error) {
+    console.error('[Destinations] Image seed failed:', error.code ?? error.message, error)
+    throw Object.assign(new Error('Could not backfill destination images.'), { cause: error })
   }
 }
 

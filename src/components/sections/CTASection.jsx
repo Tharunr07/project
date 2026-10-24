@@ -8,7 +8,7 @@ import Button from '../ui/Button'
  * page, so the phone / WhatsApp routes are always one tap away.
  */
 
-const CTA_BG = '/cta-bg.png'
+const CTA_BG = '/background1.png'
 
 export default function CTASection({
   eyebrow = "LET'S START YOUR JOURNEY",

@@ -16,6 +16,7 @@ import SmartImage from '../ui/SmartImage'
 
 const SIZES = {
   full: 'min-h-[38rem] py-28 sm:min-h-[42rem] lg:min-h-[92svh] lg:py-32',
+  listing: 'min-h-[28rem] py-24 sm:min-h-[34rem] lg:min-h-[60svh] lg:py-28',
   detail: 'min-h-[26rem] py-24 sm:min-h-[32rem] lg:py-28',
   page: 'min-h-[18rem] py-20 sm:min-h-[22rem] lg:py-24',
 }
@@ -114,7 +115,7 @@ export default function Hero({
 
   return (
     <section
-      className={`relative -mt-[4.5rem] isolate flex flex-col justify-end overflow-hidden bg-navy-950 ${
+      className={`relative -mt-[7.25rem] isolate flex flex-col justify-end overflow-hidden bg-navy-950 ${
         SIZES[size] ?? SIZES.page
       } ${className}`}
     >
@@ -148,7 +149,7 @@ export default function Hero({
       {/* Legibility scrims — vertical for text, side wash for brand depth */}
       <span
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-linear-to-t from-navy-950 via-navy-950/60 to-navy-950/35"
+        className="absolute inset-0 -z-10 bg-linear-to-t from-navy-950/100 via-navy-950/80 to-navy-950/20"
       />
       <span
         aria-hidden="true"

@@ -12,12 +12,12 @@ export const company = {
   gstin: '33AVGHL1234K1ZP',
   registration: 'TN/TOUR/2013/04417',
 
-  phonePrimary: '+91 98430 55120',
+  phonePrimary: '+91 73388 01738',
   phoneSecondary: '+91 90031 77482',
-  whatsapp: '+91 98430 55120',
+  whatsapp: '+91 73388 01738',
   /** Digits only — used to build wa.me links. */
-  whatsappDigits: '919843055120',
-  emailGeneral: 'hello@avengersholidays.in',
+  whatsappDigits: '917338801738',
+  emailGeneral: 'avengersholidayss@gmail.com',
   emailSupport: 'support@avengersholidays.in',
   emailGroups: 'groups@avengersholidays.in',
 

@@ -1,6 +1,5 @@
 import { MapPinned, Route, Users, CalendarCheck } from 'lucide-react'
 import { useMemo } from 'react'
-import DestinationCard from '../components/cards/DestinationCard'
 import PackageCard from '../components/cards/PackageCard'
 import StatsCard from '../components/cards/StatsCard'
 import CTASection from '../components/sections/CTASection'
@@ -9,12 +8,12 @@ import CompanyIntroSection from '../components/sections/CompanyIntroSection'
 import CinematicHero from '../components/sections/CinematicHero'
 import TestimonialCarousel from '../components/sections/TestimonialCarousel'
 import BusRouteJourney from '../components/sections/BusRouteJourney'
+import MostVisitedDestinations from '../components/sections/MostVisitedDestinations'
 import TrustStrip from '../components/sections/TrustStrip'
 import Button from '../components/ui/Button'
 import SectionTitle from '../components/ui/SectionTitle'
 import { company } from '../data/company'
 import { usePublishedReviews } from '../firebase/collections/reviews'
-import { usePublishedDestinations } from '../firebase/collections/destinations'
 import { usePublishedPackages } from '../firebase/collections/packages'
 import { Flame, Mountain, Ship, Sunrise, TrainFront, TreePalm } from 'lucide-react'
 import SmartImage from '../components/ui/SmartImage'
@@ -111,7 +110,6 @@ function HighlightTile({ item, index }) {
 
 export default function Home() {
   // Live Firestore data — published destinations, reviews and packages only.
-  const { data: publishedDestinations } = usePublishedDestinations()
   const { data: publishedReviews } = usePublishedReviews()
   const { data: publishedPackages } = usePublishedPackages()
 
@@ -127,11 +125,6 @@ export default function Home() {
     [publishedReviews],
   )
 
-  const featuredList = useMemo(
-    () => (publishedDestinations ?? []).filter((destination) => destination.featured),
-    [publishedDestinations],
-  )
-
   const featuredPackages = useMemo(
     () => (publishedPackages ?? []).filter((pkg) => pkg.featured || pkg.popular).slice(0, 6),
     [publishedPackages],
@@ -145,12 +138,22 @@ export default function Home() {
       {/* ── 2. About Avengers / Company Introduction ───────────────────── */}
       <CompanyIntroSection />
 
-      {/* ── 3. Trust Strip ─────────────────────────────────────────────── */}
-      <TrustStrip averageRating={averageRating} reviewCount={reviewCount} />
+      <div 
+        className="relative bg-fixed bg-center bg-cover bg-no-repeat"
+        style={{ backgroundImage: 'url(/background1.png)' }}
+      >
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 z-0 bg-navy-950/75"
+        />
 
-      {/* ── 4. Statistics ──────────────────────────────────────────────── */}
-      <section className="bg-ink-950 py-10 sm:py-12 lg:py-14">
-        <div className="shell">
+        <div className="relative z-10">
+          {/* ── 3. Trust Strip ─────────────────────────────────────────────── */}
+          <TrustStrip averageRating={averageRating} reviewCount={reviewCount} className="!bg-transparent" />
+
+          {/* ── 4. Statistics ──────────────────────────────────────────────── */}
+          <section className="py-12 sm:py-14 lg:py-16">
+            <div className="shell">
           <div className="mb-6 lg:mb-8">
             <p className="mb-3 text-[0.6875rem] font-semibold tracking-[0.2em] uppercase text-gold-400">
               By the numbers
@@ -178,11 +181,13 @@ export default function Home() {
             ))}
           </div>
 
-          <p className="mt-6 text-center text-[0.6875rem] text-bone-300/40 lg:text-left">
-            Figures as at the last closed financial year, maintained in our internal trip ledger.
-          </p>
+            <p className="mt-6 text-center text-[0.6875rem] text-bone-300/40 lg:text-left">
+              Figures as at the last closed financial year, maintained in our internal trip ledger.
+            </p>
+          </div>
+        </section>
         </div>
-      </section>
+      </div>
 
       {/* ── 5. Happy Clients / Testimonials ────────────────────────────── */}
       <section>
@@ -192,29 +197,8 @@ export default function Home() {
       {/* ── 6. Destination Bus / South India Journey ───────────────────── */}
       <BusRouteJourney />
 
-      {/* ── 7. Destinations ───────────────────────────────────────────── */}
-      <section className="shell py-16 sm:py-20 lg:py-24">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <SectionTitle
-            eyebrow="Featured destinations"
-            title="Six hours from home, and nothing looks the same"
-            lead="Every destination below is one we run trips to ourselves, several times a season. Prices shown are the current starting rate per person."
-          />
-          <Button to="/destinations" variant="outline" size="md">
-            All Destinations
-          </Button>
-        </div>
-
-        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {featuredList.map((destination, index) => (
-            <DestinationCard
-              key={destination.id}
-              destination={destination}
-              delay={index * 70}
-            />
-          ))}
-        </div>
-      </section>
+      {/* ── 6b. South India's Most Visited Places ─────────────────────── */}
+      <MostVisitedDestinations />
 
       {/* ── 8. Packages ───────────────────────────────────────────────── */}
       <section className="bg-sand-100 py-16 sm:py-20 lg:py-24">

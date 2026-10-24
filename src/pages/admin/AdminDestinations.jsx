@@ -17,6 +17,7 @@ import {
   deleteDestination as deleteDestinationDoc,
   saveDestination as saveDestinationDoc,
   seedDestinationContent,
+  seedDestinationImages,
   updateDestinationFields,
   useDestinations,
 } from '../../firebase/collections/destinations'
@@ -40,6 +41,7 @@ export default function AdminDestinations() {
   const [pickerField, setPickerField] = useState(null)
   const [saving, setSaving] = useState(false)
   const [backfilling, setBackfilling] = useState(false)
+  const [imageBackfilling, setImageBackfilling] = useState(false)
 
   function emptyForm() {
     return {
@@ -181,6 +183,18 @@ export default function AdminDestinations() {
     }
   }
 
+  const handleImageBackfill = async () => {
+    setImageBackfilling(true)
+    try {
+      const count = await seedDestinationImages()
+      toast(count > 0 ? `Fixed images for ${count} destination${count === 1 ? '' : 's'}` : 'All destination images are already correct', 'info')
+    } catch (err) {
+      toast(err.message ?? 'Could not backfill destination images', 'error')
+    } finally {
+      setImageBackfilling(false)
+    }
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -191,6 +205,9 @@ export default function AdminDestinations() {
         <span className="flex gap-2">
           <Button variant="outline" size="sm" onClick={handleBackfill} loading={backfilling} disabled={backfilling}>
             {backfilling ? 'Backfilling…' : 'Backfill attractions'}
+          </Button>
+          <Button variant="outline" size="sm" onClick={handleImageBackfill} loading={imageBackfilling} disabled={imageBackfilling}>
+            {imageBackfilling ? 'Fixing…' : 'Fix images'}
           </Button>
           <Button variant="primary" size="sm" icon={Plus} onClick={openAdd}>
             Add Destination

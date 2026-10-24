@@ -28,7 +28,7 @@ export default function PackageCard({ pkg, compact = false, delay = 0 }) {
         <SmartImage
           src={pkg.image}
           alt={pkg.name}
-          ratio="aspect-16/10"
+          ratio={compact ? 'aspect-2/1' : 'aspect-16/10'}
           imgClassName="transition-transform duration-700 ease-out group-hover:scale-107"
         />
         <span
@@ -52,9 +52,9 @@ export default function PackageCard({ pkg, compact = false, delay = 0 }) {
         </span>
       </Link>
 
-      <div className="flex flex-1 flex-col p-5 sm:p-6">
+      <div className={`flex flex-1 flex-col ${compact ? 'p-4 sm:p-5' : 'p-5 sm:p-6'}`}>
         <div className="flex items-start justify-between gap-3">
-          <h3 className="font-display text-xl leading-snug font-bold text-navy-900">
+          <h3 className={`font-display leading-snug font-bold text-navy-900 ${compact ? 'text-lg' : 'text-xl'}`}>
             <Link to={href} className="transition-colors hover:text-crimson-600">
               {pkg.name}
             </Link>
@@ -65,7 +65,7 @@ export default function PackageCard({ pkg, compact = false, delay = 0 }) {
           value={pkg.rating}
           size="xs"
           count={pkg.reviewCount}
-          className="mt-2"
+          className={compact ? 'mt-1.5' : 'mt-2'}
         />
 
         {!compact && (
@@ -75,7 +75,7 @@ export default function PackageCard({ pkg, compact = false, delay = 0 }) {
         )}
 
         {/* Trip shape at a glance — days, nights, minimum group */}
-        <dl className="mt-4 grid grid-cols-3 gap-2 rounded-2xl bg-sand-50 p-3 text-center">
+        <dl className={`${compact ? 'mt-3 p-2.5' : 'mt-4 p-3'} grid grid-cols-3 gap-2 rounded-2xl bg-sand-50 text-center`}>
           <div>
             <dt className="sr-only">Days</dt>
             <dd className="flex flex-col items-center gap-1">
@@ -101,7 +101,7 @@ export default function PackageCard({ pkg, compact = false, delay = 0 }) {
           </div>
         </dl>
 
-        <div className="mt-auto pt-5">
+        <div className={`mt-auto ${compact ? 'pt-4' : 'pt-5'}`}>
           <div className="flex items-end justify-between gap-3">
             <div>
               <p className="text-[0.6875rem] font-semibold tracking-wide text-navy-400 uppercase">
@@ -120,7 +120,7 @@ export default function PackageCard({ pkg, compact = false, delay = 0 }) {
             </Link>
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-2.5">
+          <div className={`${compact ? 'mt-3' : 'mt-4'} grid grid-cols-2 gap-2.5`}>
             <Button to={enquireHref} variant="dark" size="sm">
               Enquire
             </Button>

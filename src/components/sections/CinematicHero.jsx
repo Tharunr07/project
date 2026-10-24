@@ -114,14 +114,9 @@ export default function CinematicHero() {
       <div className="cinematic-hero__content">
         <div className="cinematic-hero__text cinematic-hero__text--active">
           <h1 className="cinematic-hero__heading">
-            <span className="cinematic-hero__brand">Avengers</span>
-            <span className="cinematic-hero__tagline">Your Journey Our Adventure.</span>
+            TOGETHER<br />
+            WE’RE EXPERTS
           </h1>
-
-          <p className="cinematic-hero__body">
-            India is full of places waiting to be discovered,<br />
-            let Avengers turn every destination into your next unforgettable story.
-          </p>
 
           <div className="cinematic-hero__ctas">
             <Link to="/contact" className="cinematic-hero__cta-primary">

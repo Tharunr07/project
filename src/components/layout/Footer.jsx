@@ -55,18 +55,22 @@ function FooterLink({ to, children }) {
 
 export default function Footer() {
   return (
-    <footer className="bg-navy-950 text-white">
-      <div className="shell grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-3 lg:gap-10 lg:py-20">
+    <footer
+      className="relative bg-center bg-cover bg-no-repeat text-white"
+      style={{ backgroundImage: 'url(/footer1.png)' }}
+    >
+      <span aria-hidden="true" className="absolute inset-0 bg-navy-950/80" />
+      <div className="shell relative z-10 grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8 lg:py-12">
         {/* Left — Brand */}
         <div>
-          <Logo size="lg" tone="light" />
-          <p className="mt-6 max-w-xs text-sm leading-relaxed text-navy-200">
+          <Logo size="lg" tone="light" showName={false} />
+          <p className="mt-4 max-w-xs text-sm leading-relaxed text-navy-200">
             Avengers Holidays plans and operates group tours across South India — hill stations,
             backwaters, wildlife and heritage circuits — for colleges, schools, families, friends
             and corporate teams.
           </p>
 
-          <div className="mt-7 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap gap-2">
             {company.socials.map((social) => (
               <a
                 key={social.label}
@@ -85,7 +89,7 @@ export default function Footer() {
           <h3 className="text-xs font-bold tracking-[0.18em] text-bone-200 uppercase">
             Quick Links
           </h3>
-          <ul className="mt-5 space-y-3">
+          <ul className="mt-3 space-y-2">
             {QUICK_LINKS.map((link) => (
               <FooterLink key={link.to} to={link.to}>
                 {link.label}
@@ -99,7 +103,7 @@ export default function Footer() {
           <h3 className="text-xs font-bold tracking-[0.18em] text-bone-200 uppercase">
             Contact Info
           </h3>
-          <div className="mt-5 space-y-4 text-sm">
+          <div className="mt-3 space-y-3 text-sm">
             <a
               href={`tel:${company.phonePrimary.replace(/\s/g, '')}`}
               className="flex items-center gap-2.5 text-navy-200 transition-colors hover:text-white"
@@ -132,7 +136,7 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-white/10">
-        <div className="shell flex flex-col items-center justify-between gap-3 py-6 text-xs text-navy-300 sm:flex-row">
+        <div className="shell flex flex-col items-center justify-between gap-3 py-4 text-xs text-navy-300 sm:flex-row">
           <p>
             © {company.since}–2026 {company.legalName}. All rights reserved.
           </p>

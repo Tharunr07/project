@@ -9,7 +9,6 @@ import {
   Mountain,
   Navigation,
   Phone,
-  Sparkles,
   Star,
 } from 'lucide-react'
 import { useMemo } from 'react'
@@ -103,12 +102,28 @@ export default function DestinationDetail() {
           { label: 'Destinations', to: '/destinations' },
           { label: destination.name },
         ]}
-        meta={[
-          { icon: IndianRupee, label: 'Starts from', value: `${formatCurrency(destination.startingPrice)} / person` },
-          { icon: Clock, label: 'Duration', value: destination.duration },
-          { icon: CalendarRange, label: 'Best time', value: destination.bestTime },
-          { icon: Star, label: 'Rating', value: `${destination.rating} (${destination.reviewCount})` },
-        ]}
+        meta={
+          destination.id === 'ooty' || destination.name === 'Ooty'
+            ? [
+                { icon: IndianRupee, label: 'Starting Price', value: `${formatCurrency(destination.startingPrice ?? 9500)} / person` },
+                { icon: Clock, label: 'Days Needed', value: destination.daysNeeded ?? '2–3 Days' },
+                { icon: CalendarRange, label: 'Best Month to Visit', value: destination.bestVisitMonths ?? destination.bestTime ?? 'October – March' },
+                { icon: Star, label: 'Rating', value: `${destination.rating ?? 4.8} (${destination.reviewCount ?? 412})` },
+              ]
+            : destination.daysNeeded
+              ? [
+                  { icon: IndianRupee, label: 'Starting Price', value: `${formatCurrency(destination.startingPrice)} / person` },
+                  { icon: Clock, label: 'Days Needed', value: destination.daysNeeded },
+                  { icon: CalendarRange, label: 'Best Month to Visit', value: destination.bestVisitMonths ?? destination.bestTime },
+                  { icon: Star, label: 'Rating', value: `${destination.rating} (${destination.reviewCount})` },
+                ]
+              : [
+                  { icon: IndianRupee, label: 'Starts from', value: `${formatCurrency(destination.startingPrice)} / person` },
+                  { icon: Clock, label: 'Duration', value: destination.duration },
+                  { icon: CalendarRange, label: 'Best time', value: destination.bestTime },
+                  { icon: Star, label: 'Rating', value: `${destination.rating} (${destination.reviewCount})` },
+                ]
+        }
         actions={
           <>
             <Button to={`/enquire?destination=${destination.id}`} variant="primary" size="lg">
@@ -130,41 +145,43 @@ export default function DestinationDetail() {
       />
 
       {/* ------------------------------------------------------------ overview */}
-      <section className="shell py-14 sm:py-20">
-        <div className="grid gap-12 lg:grid-cols-[1.6fr_1fr] lg:gap-16">
+      <section className="shell pt-8 sm:pt-12 lg:pt-16 pb-2 sm:pb-3 lg:pb-4">
+        <div className="grid gap-8 lg:grid-cols-[1.6fr_1fr] lg:gap-8 items-start">
           <div>
             <SectionTitle
               eyebrow="About the destination"
               title={`Why groups keep going back to ${destination.name}`}
             />
-            <p className="mt-6 text-[1.0625rem] leading-relaxed text-navy-600">
+            <p className="mt-4 text-[1.0625rem] leading-relaxed text-navy-600">
               {destination.description}
             </p>
 
-            <ul className="mt-8 grid gap-3 sm:grid-cols-2">
-              {destination.highlights.map((highlight) => (
-                <li
-                  key={highlight}
-                  className="flex items-start gap-3 rounded-2xl bg-white p-4 shadow-card"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="mt-0.5 grid size-6 shrink-0 place-content-center rounded-full bg-crimson-600 text-white"
+            {destination.highlights.length > 0 && (
+              <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                {destination.highlights.map((highlight) => (
+                  <li
+                    key={highlight}
+                    className="flex items-start gap-3 rounded-2xl bg-white p-4 shadow-card"
                   >
-                    <Check size={14} strokeWidth={3} />
-                  </span>
-                  <span className="text-sm leading-relaxed font-medium text-navy-700">
-                    {highlight}
-                  </span>
-                </li>
-              ))}
-            </ul>
+                    <span
+                      aria-hidden="true"
+                      className="mt-0.5 grid size-6 shrink-0 place-content-center rounded-full bg-crimson-600 text-white"
+                    >
+                      <Check size={14} strokeWidth={3} />
+                    </span>
+                    <span className="text-sm leading-relaxed font-medium text-navy-700">
+                      {highlight}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           {/* Quick facts */}
           <aside className="lg:sticky lg:top-28 lg:self-start">
             <div className="overflow-hidden rounded-3xl bg-navy-900 text-white shadow-lift">
-              <div className="border-b border-white/10 px-6 py-5">
+              <div className="border-b border-white/10 px-6 py-3">
                 <p className="text-xs font-bold tracking-[0.16em] text-bone-200 uppercase">
                   Trip snapshot
                 </p>
@@ -174,12 +191,11 @@ export default function DestinationDetail() {
                 {[
                   { icon: IndianRupee, label: 'Starting price', value: `${formatCurrency(destination.startingPrice)} per person` },
                   { icon: Clock, label: 'Typical duration', value: destination.duration },
-                  { icon: CalendarRange, label: 'Best season', value: destination.bestTime },
+                  { icon: CalendarRange, label: 'Best season', value: (destination.id === 'ooty' || destination.name === 'Ooty') ? (destination.bestVisitMonths ?? 'October – March') : destination.bestTime },
                   { icon: Mountain, label: 'Altitude', value: destination.altitude },
                   { icon: Navigation, label: 'Distance', value: destination.distanceFromBase },
-                  { icon: Sparkles, label: 'Packages available', value: `${packages.length} itineraries` },
                 ].map((row) => (
-                  <div key={row.label} className="flex items-start gap-3.5 py-4">
+                  <div key={row.label} className="flex items-start gap-3.5 py-2.5">
                     <span
                       aria-hidden="true"
                       className="grid size-9 shrink-0 place-content-center rounded-xl bg-white/8 text-bone-200"
@@ -196,7 +212,7 @@ export default function DestinationDetail() {
                 ))}
               </dl>
 
-              <div className="space-y-2.5 bg-navy-950/60 px-6 py-6">
+              <div className="space-y-2.5 bg-navy-950/60 px-6 py-3">
                 <Button
                   to={`/enquire?destination=${destination.id}`}
                   variant="primary"
@@ -230,49 +246,55 @@ export default function DestinationDetail() {
         </div>
       </section>
 
-      {/* --------------------------------------------------------- attractions */}
-      <section className="bg-sand-100 py-14 sm:py-20">
+      {/* --------------------------------------------------------- attractions / famous places */}
+      <section className="bg-sand-50 pt-2 sm:pt-3 lg:pt-4 pb-8 sm:pb-12 lg:pb-16">
         <div className="shell">
           <SectionTitle
-            eyebrow="Best attractions"
-            title={`What we cover in ${destination.name}`}
+            eyebrow="Famous places"
+            title={`Top attractions in ${destination.name}`}
             lead="Every stop below appears in at least one of our itineraries, with entry tickets already included where applicable."
           />
 
           {attractions.length > 0 ? (
-            <ol className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <ol className="mt-6 grid gap-x-8 gap-y-1 sm:grid-cols-2">
               {attractions.map((attraction, index) => (
                 <li
                   key={attraction.name}
-                  className="group relative rounded-3xl bg-white p-6 shadow-card transition-all duration-400 hover:-translate-y-1 hover:shadow-lift"
+                  className="flex items-start gap-3 border-b border-sand-200/70 py-4 last:border-b-0 sm:[&:nth-last-child(-n+2)]:border-b-0"
                 >
                   <span
                     aria-hidden="true"
-                    className="font-display text-4xl font-extrabold text-sand-300 transition-colors duration-400 group-hover:text-crimson-200"
+                    className="mt-0.5 shrink-0 font-utility text-sm font-bold tabular-nums text-crimson-600"
                   >
                     {String(index + 1).padStart(2, '0')}
                   </span>
-                  <h3 className="mt-3 text-lg leading-snug text-navy-900">{attraction.name}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-navy-500">{attraction.note}</p>
+                  <div className="min-w-0">
+                    <h3 className="text-base font-semibold leading-snug text-navy-900">
+                      {attraction.name}
+                    </h3>
+                    <p className="mt-1 text-sm leading-relaxed text-navy-500">{attraction.note}</p>
+                  </div>
                 </li>
               ))}
             </ol>
           ) : (
-            <p className="mt-10 text-center text-sm text-navy-400">Attractions for this destination will appear here soon.</p>
+            <p className="mt-6 text-center text-sm text-navy-400">Attractions for this destination will appear here soon.</p>
           )}
         </div>
       </section>
 
       {/* ------------------------------------------------------------ packages */}
-      <section className="shell py-14 sm:py-20">
-        <SectionTitle
-          eyebrow="Available packages"
-          title={`${packages.length} ready itineraries for ${destination.name}`}
-          lead="Prices are per person on twin sharing and include stay, travel, listed meals and entry tickets. Every itinerary can be re-costed for your group size."
-        />
+      <section className="bg-navy-950 text-white py-6 sm:py-8 lg:py-10">
+        <div className="shell">
+          <SectionTitle
+            eyebrow="Related packages"
+            title={`Packages for this Destination`}
+            lead={`${packages.length} ready itineraries for ${destination.name}. Prices are per person on twin sharing and include stay, travel, listed meals and entry tickets.`}
+            tone="dark"
+          />
 
         {packages.length === 0 ? (
-          <div className="mt-10">
+          <div className="mt-6">
             <EmptyState
               title="No published packages yet"
               message={`We run custom ${destination.name} trips on request — send an enquiry and we will build one for your group.`}
@@ -284,16 +306,17 @@ export default function DestinationDetail() {
             />
           </div>
         ) : (
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {packages.map((pkg, index) => (
               <PackageCard key={pkg.id} pkg={pkg} delay={index * 70} />
             ))}
           </div>
         )}
+        </div>
       </section>
 
       {/* ------------------------------------------------------------- gallery */}
-      <section className="bg-sand-100 py-14 sm:py-20">
+      <section className="bg-white py-8 sm:py-12 lg:py-16">
         <div className="shell">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <SectionTitle
@@ -305,7 +328,7 @@ export default function DestinationDetail() {
             </Button>
           </div>
 
-          <div className="mt-12">
+          <div className="mt-8">
             <GalleryGrid
               items={destination.gallery.map((src, index) => ({
                 id: `${destination.id}-${index}`,
@@ -321,22 +344,24 @@ export default function DestinationDetail() {
 
       {/* ------------------------------------------------------------- reviews */}
       {destinationReviews.length > 0 && (
-        <section className="shell py-14 sm:py-20">
-          <SectionTitle
-            eyebrow="Traveller reviews"
-            title={`Groups who travelled to ${destination.name} with us`}
-          />
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <section className="bg-sand-50 py-8 sm:py-12 lg:py-16">
+          <div className="shell">
+            <SectionTitle
+              eyebrow="Traveller reviews"
+              title={`Groups who travelled to ${destination.name} with us`}
+            />
+            <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {destinationReviews.map((review, index) => (
               <ReviewCard key={review.id} review={review} delay={index * 70} />
             ))}
+            </div>
           </div>
         </section>
       )}
 
       <CTASection
-        eyebrow={`Plan your ${destination.name} trip`}
-        title={`Tell us your dates and we will hold a ${destination.name} slot for your group`}
+        eyebrow="Planning Your Next Journey?"
+        title={`Let Avengers Holidays help you turn your ${destination.name} trip into an unforgettable experience.`}
         lead="Weekends and school-holiday weeks fill early, especially for larger groups. Send an enquiry and we will confirm availability before you commit to anything."
         image={destination.gallery[2] ?? destination.heroImage}
         whatsappMessage={waMessage}

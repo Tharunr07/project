@@ -4,11 +4,22 @@ import SmartImage from '../ui/SmartImage'
 
 const ADVANCE_MS = 2500
 
+const LOGO_PATHS = [
+  '/logo/logo1.png', '/logo/logo2.png', '/logo/logo3.png', '/logo/logo4.jpg',
+  '/logo/logo5.jpg', '/logo/logo6.png', '/logo/logo7.png', '/logo/logo8.png',
+  '/logo/logo9.jpg', '/logo/logo10.png', '/logo/logo11.png', '/logo/logo12.png',
+  '/logo/logo13.png', '/logo/logo14.png', '/logo/logo15.png', '/logo/logo16.png',
+  '/logo/logo17.png', '/logo/logo18.png', '/logo/logo19.png', '/logo/logo20.png',
+  '/logo/logo21.png', '/logo/logo22.png', '/logo/logo23.png', '/logo/logo24.png',
+  '/logo/logo25.png', '/logo/logo26.png', '/logo/logo27.png', '/logo/logo28.png',
+  '/logo/logo30.png', '/logo/logo31.png', '/logo/logo32.png', '/logo/logo33.png',
+  '/logo/logo34.png', '/logo/logo35.png', '/logo/logo36.png'
+];
 
 export default function TestimonialCarousel() {
   const { data: clients, loading, error } = useActiveHappyClients()
   const list = useMemo(() => clients ?? [], [clients])
-  const total = list.length
+  const total = LOGO_PATHS.length
 
   const [active, setActive] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -67,10 +78,9 @@ export default function TestimonialCarousel() {
     return () => window.removeEventListener('keydown', onKey)
   }, [nextSlide, prev])
 
-  const onEnter = useCallback(() => setPaused(true), [])
-  const onLeave = useCallback(() => setPaused(false), [])
 
-  const activeClient = list[active] ?? null
+
+  const activeClient = list.length > 0 ? list[active % list.length] : null
 
   return (
     <section className="hc-section">
@@ -93,15 +103,14 @@ export default function TestimonialCarousel() {
           </div>
         ) : error ? (
           <div className="hc-empty">Could not load testimonials</div>
-        ) : list.length === 0 ? (
-          <div className="hc-empty">Testimonials will appear here once published.</div>
         ) : (
           <>
             {/* Logo Gallery */}
             <div
               className="hc-gallery"
             >
-              {list.map((client, i) => {
+              {LOGO_PATHS.map((photoSrc, i) => {
+                const client = list.length > 0 ? list[i % list.length] : null
                 let offset = i - active
                 if (offset > total / 2) offset -= total
                 if (offset < -total / 2) offset += total
@@ -110,10 +119,9 @@ export default function TestimonialCarousel() {
                 const isLeft = offset < 0
                 const sign = isLeft ? 1 : (offset > 0 ? -1 : 0)
 
-                const photoSrc = client.logoUrl || `/logo${(i % 5) + 1}.jpg`
                 return (
                   <div
-                    key={client.id}
+                    key={photoSrc}
                     className={`hc-photo ${absOffset === 0 ? 'hc-photo--active' : ''}`}
                     onClick={() => absOffset !== 0 && go(i)}
                     role={absOffset !== 0 ? 'button' : undefined}
@@ -122,7 +130,7 @@ export default function TestimonialCarousel() {
                       if (e.key === 'Enter' && absOffset !== 0) go(i)
                     }}
                     aria-label={
-                      absOffset !== 0 ? `View ${client.organizationName}` : undefined
+                      absOffset !== 0 ? `View ${client?.organizationName ?? 'Client'}` : undefined
                     }
                     data-offset={offset}
                     data-abs-offset={absOffset}
@@ -130,23 +138,18 @@ export default function TestimonialCarousel() {
                       '--offset': offset,
                       '--abs-offset': absOffset,
                       '--sign': sign,
+                      background: 'transparent',
+                      boxShadow: 'none',
                     }}
                   >
-                    {photoSrc ? (
-                      <SmartImage
-                        src={photoSrc}
-                        alt={`${client.organizationName} logo`}
-                        className="hc-photo-img"
-                        loading={absOffset <= 2 ? 'eager' : 'lazy'}
-                      />
-                    ) : (
-                      <div
-                        className="hc-photo-img hc-logo-frame--fallback"
-                        style={{ display: 'grid', placeContent: 'center' }}
-                      >
-                        <span>{client.organizationName?.slice(0, 2).toUpperCase()}</span>
-                      </div>
-                    )}
+                    <SmartImage
+                      src={photoSrc}
+                      alt={`${client?.organizationName ?? 'Client'} logo`}
+                      className="hc-photo-img"
+                      imgClassName="!object-contain !bg-transparent"
+                      style={{ objectFit: 'contain', background: 'transparent' }}
+                      loading={absOffset <= 2 ? 'eager' : 'lazy'}
+                    />
                   </div>
                 )
               })}
@@ -154,7 +157,7 @@ export default function TestimonialCarousel() {
 
             {/* Client Info */}
             {activeClient && (
-              <div className="hc-info" key={activeClient.id}>
+              <div className="hc-info">
                 <p className="hc-info__name">{activeClient.organizationName}</p>
               </div>
             )}
