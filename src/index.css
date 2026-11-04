@@ -23,8 +23,8 @@
   --font-utility: 'Archivo Narrow', 'Inter Tight', ui-sans-serif, sans-serif;
 
   /* ---------------------------------------------------------------- paper */
-  --color-paper-50: #fdfcfb;
-  --color-paper-100: #f6f3f1;
+  --color-paper-50: #ffffff;
+  --color-paper-100: #ffffff;
   --color-paper-200: #ebe5e2;
   --color-paper-300: #d8d0cc;
 
@@ -1095,7 +1095,7 @@
 .gallery-lightbox {
   position: fixed;
   inset: 0;
-  z-index: 10000;
+  z-index: 10001;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1630,6 +1630,56 @@ html {
 /* ==========================================================================
    Site Header â€” two-layer: top contact bar + transparent navbar over Hero
    ========================================================================== */
+html.topbar-hidden #main {
+  padding-top: 4.5rem;
+}
+
+.admin-table-scroll {
+  scrollbar-width: auto;
+  scrollbar-color: #93a6c6 #eae4d9;
+}
+
+.admin-table-scroll::-webkit-scrollbar {
+  height: 10px;
+}
+
+.admin-table-scroll::-webkit-scrollbar-track {
+  background: #eae4d9;
+  border-radius: 9999px;
+}
+
+.admin-table-scroll::-webkit-scrollbar-thumb {
+  background: #93a6c6;
+  border-radius: 9999px;
+}
+
+.admin-table-scroll::-webkit-scrollbar-thumb:hover {
+  background: #5a5350;
+}
+
+.admin-sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #34302F #0B0A0A;
+}
+
+.admin-sidebar-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.admin-sidebar-scroll::-webkit-scrollbar-track {
+  background: #0B0A0A;
+  border-radius: 9999px;
+}
+
+.admin-sidebar-scroll::-webkit-scrollbar-thumb {
+  background: #34302F;
+  border-radius: 9999px;
+}
+
+.admin-sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: #C8102E;
+}
+
 .site-header {
   position: fixed;
   top: 0;
@@ -1649,6 +1699,27 @@ html {
 /* â”€â”€ Top contact bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .site-header__topbar {
   background: #5a0a16;
+  height: 2.25rem;
+  overflow: hidden;
+  opacity: 1;
+  transition: height 0.35s ease-in-out, opacity 0.35s ease-in-out;
+}
+
+.site-header__topbar--hidden {
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.site-header__topbar-inner {
+  transition: transform 0.35s ease-in-out, opacity 0.35s ease-in-out;
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.site-header__topbar--hidden .site-header__topbar-inner {
+  transform: translateY(-100%);
+  opacity: 0;
 }
 
 .site-header__topbar-inner {
@@ -1784,7 +1855,6 @@ html {
   transition: color 0.2s;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
-
 .site-header__link:hover {
   color: white;
 }

@@ -94,14 +94,9 @@ export default function DestinationDetail() {
       <Hero
         size="detail"
         image={destination.heroImage}
-        eyebrow={`${destination.category} · ${destination.state}`}
+        eyebrow={[destination.category, destination.state].filter(Boolean).join(' · ') || 'Destination'}
         title={destination.name}
         lead={destination.tagline}
-        breadcrumb={[
-          { label: 'Home', to: '/' },
-          { label: 'Destinations', to: '/destinations' },
-          { label: destination.name },
-        ]}
         meta={
           destination.id === 'ooty' || destination.name === 'Ooty'
             ? [
@@ -112,17 +107,17 @@ export default function DestinationDetail() {
               ]
             : destination.daysNeeded
               ? [
-                  { icon: IndianRupee, label: 'Starting Price', value: `${formatCurrency(destination.startingPrice)} / person` },
+                  destination.startingPrice != null ? { icon: IndianRupee, label: 'Starting Price', value: `${formatCurrency(destination.startingPrice)} / person` } : null,
                   { icon: Clock, label: 'Days Needed', value: destination.daysNeeded },
                   { icon: CalendarRange, label: 'Best Month to Visit', value: destination.bestVisitMonths ?? destination.bestTime },
-                  { icon: Star, label: 'Rating', value: `${destination.rating} (${destination.reviewCount})` },
-                ]
+                  destination.rating != null ? { icon: Star, label: 'Rating', value: `${destination.rating}${destination.reviewCount ? ` (${destination.reviewCount})` : ''}` } : null,
+                ].filter(Boolean)
               : [
-                  { icon: IndianRupee, label: 'Starts from', value: `${formatCurrency(destination.startingPrice)} / person` },
-                  { icon: Clock, label: 'Duration', value: destination.duration },
-                  { icon: CalendarRange, label: 'Best time', value: destination.bestTime },
-                  { icon: Star, label: 'Rating', value: `${destination.rating} (${destination.reviewCount})` },
-                ]
+                  destination.startingPrice != null ? { icon: IndianRupee, label: 'Starts from', value: `${formatCurrency(destination.startingPrice)} / person` } : null,
+                  destination.duration ? { icon: Clock, label: 'Duration', value: destination.duration } : null,
+                  destination.bestTime ? { icon: CalendarRange, label: 'Best time', value: destination.bestTime } : null,
+                  destination.rating != null ? { icon: Star, label: 'Rating', value: `${destination.rating}${destination.reviewCount ? ` (${destination.reviewCount})` : ''}` } : null,
+                ].filter(Boolean)
         }
         actions={
           <>
@@ -156,7 +151,7 @@ export default function DestinationDetail() {
               {destination.description}
             </p>
 
-            {destination.highlights.length > 0 && (
+            {Array.isArray(destination.highlights) && destination.highlights.length > 0 && (
               <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                 {destination.highlights.map((highlight) => (
                   <li
@@ -189,12 +184,14 @@ export default function DestinationDetail() {
 
               <dl className="divide-y divide-white/8 px-6">
                 {[
-                  { icon: IndianRupee, label: 'Starting price', value: `${formatCurrency(destination.startingPrice)} per person` },
-                  { icon: Clock, label: 'Typical duration', value: destination.duration },
-                  { icon: CalendarRange, label: 'Best season', value: (destination.id === 'ooty' || destination.name === 'Ooty') ? (destination.bestVisitMonths ?? 'October – March') : destination.bestTime },
-                  { icon: Mountain, label: 'Altitude', value: destination.altitude },
-                  { icon: Navigation, label: 'Distance', value: destination.distanceFromBase },
-                ].map((row) => (
+                  destination.startingPrice != null ? { icon: IndianRupee, label: 'Starting price', value: `${formatCurrency(destination.startingPrice)} per person` } : null,
+                  destination.duration ? { icon: Clock, label: 'Typical duration', value: destination.duration } : null,
+                  (destination.id === 'ooty' || destination.name === 'Ooty')
+                    ? { icon: CalendarRange, label: 'Best season', value: destination.bestVisitMonths ?? destination.bestTime ?? 'October – March' }
+                    : destination.bestTime ? { icon: CalendarRange, label: 'Best season', value: destination.bestTime } : null,
+                  destination.altitude ? { icon: Mountain, label: 'Altitude', value: destination.altitude } : null,
+                  destination.distanceFromBase ? { icon: Navigation, label: 'Distance', value: destination.distanceFromBase } : null,
+                ].filter(Boolean).map((row) => (
                   <div key={row.label} className="flex items-start gap-3.5 py-2.5">
                     <span
                       aria-hidden="true"
@@ -270,9 +267,11 @@ export default function DestinationDetail() {
                   </span>
                   <div className="min-w-0">
                     <h3 className="text-base font-semibold leading-snug text-navy-900">
-                      {attraction.name}
+                      {typeof attraction === 'string' ? attraction : attraction?.name}
                     </h3>
-                    <p className="mt-1 text-sm leading-relaxed text-navy-500">{attraction.note}</p>
+                    {typeof attraction !== 'string' && attraction?.note && (
+                      <p className="mt-1 text-sm leading-relaxed text-navy-500">{attraction.note}</p>
+                    )}
                   </div>
                 </li>
               ))}
@@ -328,17 +327,19 @@ export default function DestinationDetail() {
             </Button>
           </div>
 
-          <div className="mt-8">
-            <GalleryGrid
-              items={destination.gallery.map((src, index) => ({
-                id: `${destination.id}-${index}`,
-                src,
-                title: `${destination.name} — frame ${index + 1}`,
-                destination: destination.name,
-                category: destination.category,
-              }))}
-            />
-          </div>
+          {Array.isArray(destination.gallery) && destination.gallery.length > 0 && (
+            <div className="mt-8">
+              <GalleryGrid
+                items={destination.gallery.map((src, index) => ({
+                  id: `${destination.id}-${index}`,
+                  src,
+                  title: `${destination.name} — frame ${index + 1}`,
+                  destination: destination.name,
+                  category: destination.category,
+                }))}
+              />
+            </div>
+          )}
         </div>
       </section>
 
@@ -363,7 +364,7 @@ export default function DestinationDetail() {
         eyebrow="Planning Your Next Journey?"
         title={`Let Avengers Holidays help you turn your ${destination.name} trip into an unforgettable experience.`}
         lead="Weekends and school-holiday weeks fill early, especially for larger groups. Send an enquiry and we will confirm availability before you commit to anything."
-        image={destination.gallery[2] ?? destination.heroImage}
+        image={destination.gallery?.[2] ?? destination.heroImage}
         whatsappMessage={waMessage}
       />
     </>

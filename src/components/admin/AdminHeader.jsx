@@ -1,12 +1,13 @@
 import { ExternalLink, LogOut, Menu } from 'lucide-react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAdminAuth } from '../../context/AdminAuthContext'
 import { initials } from '../../utils/format'
 import { NAV_LOOKUP } from './nav'
 
 /** Sticky admin top bar — menu (mobile), page title, view-site, user, logout. */
 export default function AdminHeader({ onMenu }) {
-  const { user, logout } = useAdminAuth()
+  const { user, logout, supabaseReady, supabaseError } = useAdminAuth()
+  const navigate = useNavigate()
   const { pathname } = useLocation()
   const title = NAV_LOOKUP.get(pathname) ?? 'Admin'
 
@@ -37,6 +38,15 @@ export default function AdminHeader({ onMenu }) {
 
       <span aria-hidden="true" className="hidden h-6 w-px bg-sand-200 sm:block" />
 
+      {!supabaseReady && (
+        <span
+          title={supabaseError ?? 'Supabase session not established — image uploads will fail.'}
+          className="hidden items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[0.6875rem] font-bold text-amber-700 ring-1 ring-inset ring-amber-200 sm:inline-flex"
+        >
+          Supabase not connected
+        </span>
+      )}
+
       <div className="flex items-center gap-2.5">
         <span className="hidden min-w-0 text-right sm:block">
           <span className="block truncate text-sm font-bold text-navy-900 capitalize">
@@ -55,9 +65,12 @@ export default function AdminHeader({ onMenu }) {
       </div>
 
       <button
-        type="button"
-        onClick={logout}
-        title="Sign out"
+       type="button"
+       onClick={async () => {
+         await logout()
+         navigate('/admin/login', { replace: true })
+       }}
+       title="Sign out"
         aria-label="Sign out"
         className="grid size-10 shrink-0 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-crimson-50 hover:text-crimson-600"
       >

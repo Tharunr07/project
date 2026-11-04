@@ -1,7 +1,6 @@
 import { company } from '../../data/company'
 import { deriveBillTotals } from '../../data/bills'
 import { LogoMark } from '../ui/Logo'
-import Badge from '../ui/Badge'
 import { formatCurrency, formatDate } from '../../utils/format'
 
 /**
@@ -48,9 +47,6 @@ export default function BillPreview({ bill }) {
           <h1 className="font-display text-2xl font-extrabold tracking-tight uppercase">Invoice</h1>
           <p className="mt-1 font-mono text-sm font-bold">{bill.id}</p>
           <p className="mt-1 text-xs text-navy-500">Issued {formatDate(bill.date, { long: true })}</p>
-          <div className="mt-2 flex justify-end">
-            <Badge status={bill.status} dot />
-          </div>
         </div>
       </header>
 

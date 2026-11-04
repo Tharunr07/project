@@ -1,5 +1,5 @@
 import { Eye, Pencil, Plus, Route as RouteIcon, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CellStack, DataTable } from '../../components/admin/DataTable'
 import TripForm from '../../components/admin/TripForm'
 import Badge from '../../components/ui/Badge'
@@ -106,6 +106,61 @@ export default function AdminTrips() {
 
   const hasFilters = query.trim() !== '' || status !== 'All' || destination !== 'All'
 
+  const tableScrollRef = useRef(null)
+  const fixedBarRef = useRef(null)
+  const syncingRef = useRef(false)
+  const [fixedBar, setFixedBar] = useState({ left: 0, width: 0, scrollWidth: 0, visible: false })
+
+  const measureFixedBar = useCallback(() => {
+    const el = tableScrollRef.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    const scrollWidth = el.scrollWidth
+    const clientWidth = el.clientWidth
+    setFixedBar({
+      left: rect.left,
+      width: rect.width,
+      scrollWidth,
+      visible: scrollWidth > clientWidth + 1,
+    })
+  }, [])
+
+  useEffect(() => {
+    measureFixedBar()
+    const onResize = () => measureFixedBar()
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [measureFixedBar, visible.length, loading])
+
+  useEffect(() => {
+    const el = tableScrollRef.current
+    const bar = fixedBarRef.current
+    if (!el || !bar || !fixedBar.visible) return
+
+    const syncFromTable = () => {
+      if (syncingRef.current) return
+      syncingRef.current = true
+      bar.scrollLeft = el.scrollLeft
+      syncingRef.current = false
+    }
+    const syncFromBar = () => {
+      if (syncingRef.current) return
+      syncingRef.current = true
+      el.scrollLeft = bar.scrollLeft
+      syncingRef.current = false
+    }
+
+    el.addEventListener('scroll', syncFromTable)
+    bar.addEventListener('scroll', syncFromBar)
+    // initial sync
+    bar.scrollLeft = el.scrollLeft
+
+    return () => {
+      el.removeEventListener('scroll', syncFromTable)
+      bar.removeEventListener('scroll', syncFromBar)
+    }
+  }, [fixedBar.visible])
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -156,6 +211,8 @@ export default function AdminTrips() {
       </div>
 
       <DataTable
+        ref={tableScrollRef}
+        minWidth={1200}
         columns={[
           {
             key: 'id',
@@ -308,6 +365,23 @@ export default function AdminTrips() {
           { content: '', colSpan: 2 },
         ]}
       />
+
+      {fixedBar.visible && <div className="h-6" aria-hidden="true" />}
+
+      {fixedBar.visible && (
+        <div
+          ref={fixedBarRef}
+          className="admin-table-scroll fixed bottom-0 z-40 overflow-x-auto"
+          style={{
+            left: fixedBar.left,
+            width: fixedBar.width,
+            height: '12px',
+            background: '#eae4d9',
+          }}
+        >
+          <div style={{ width: fixedBar.scrollWidth, height: '1px' }} />
+        </div>
+      )}
 
       {/* View modal */}
       <Modal

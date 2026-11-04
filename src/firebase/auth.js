@@ -28,10 +28,10 @@ const VALID_ROLES = ['admin', 'staff']
 export function friendlyAuthError(error) {
   const code = error?.code ?? ''
   const messages = {
-    'auth/invalid-credential': 'Incorrect email or password.',
-    'auth/invalid-login-credentials': 'Incorrect email or password.',
-    'auth/wrong-password': 'Incorrect email or password.',
-    'auth/user-not-found': 'Incorrect email or password.',
+    'auth/invalid-credential': 'Invalid credentials. Please check your email and password.',
+    'auth/invalid-login-credentials': 'Invalid credentials. Please check your email and password.',
+    'auth/wrong-password': 'Invalid credentials. Please check your email and password.',
+    'auth/user-not-found': 'Invalid credentials. Please check your email and password.',
     'auth/invalid-email': 'That email address does not look right.',
     'auth/user-disabled': 'This account has been disabled. Contact an administrator.',
     'auth/too-many-requests':

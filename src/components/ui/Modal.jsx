@@ -49,7 +49,7 @@ export default function Modal({
   if (!open) return null
 
   return createPortal(
-    <div className="fixed inset-0 z-100 flex items-end justify-center p-0 sm:items-center sm:p-6">
+    <div className="fixed inset-0 z-[10001] flex items-end justify-center p-0 sm:items-center sm:p-6">
       <button
         type="button"
         aria-label="Close dialog"

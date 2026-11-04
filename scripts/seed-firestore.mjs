@@ -82,28 +82,7 @@ const destinationsModule = await importFromSrc('data/destinations.js')
 const reviewsModule = await importFromSrc('data/reviews.js')
 const galleryModule = await importFromSrc('data/gallery.js')
 const companyModule = await importFromSrc('data/company.js')
-const tripsModule = await importFromSrc('data/trips.js')
-const expensesModule = await importFromSrc('data/expenses.js')
-const billsModule = await importFromSrc('data/bills.js')
 const enquiriesModule = await importFromSrc('data/enquiries.js')
-
-/** Derived fields are recomputed by the app (STEP 21) — never stored twice. */
-function stripDerived(trip) {
-  const { totalRevenue, totalExpenses, profit, margin, year, month, ...raw } = trip
-  void totalRevenue
-  void totalExpenses
-  void profit
-  void margin
-  void year
-  void month
-  return raw
-}
-
-/** Bills keep their "/"-style number as a field; the doc id is path-safe. */
-function toBillDoc(bill) {
-  const { id, ...rest } = bill
-  return { id: id.replaceAll('/', '-'), payload: { ...rest, billNumber: id } }
-}
 
 function withoutId(item, extra = {}) {
   const { id, ...rest } = item
@@ -117,9 +96,8 @@ const TARGETS = [
   { name: 'reviews', docs: reviewsModule.reviews.map((item, index) => ({ id: item.id, payload: withoutId(item, { sortOrder: index }) })) },
   { name: 'gallery', docs: galleryModule.galleryItems.map((item, index) => ({ id: item.id, payload: withoutId(item, { sortOrder: index, published: true }) })) },
   { name: 'company', docs: [{ id: 'profile', payload: { ...companyModule.company } }] },
-  { name: 'trips', docs: tripsModule.trips.map((trip) => ({ id: trip.id, payload: withoutId(stripDerived(trip)) })) },
-  { name: 'expenses', docs: expensesModule.expenses.map((item) => ({ id: item.id, payload: withoutId(item) })) },
-  { name: 'bills', docs: billsModule.bills.map((bill) => toBillDoc(bill)) },
+  // Trips, expenses and bills are intentionally NOT seeded — they start empty
+  // and are created by admins through the portal.
   { name: 'enquiries', docs: enquiriesModule.enquiries.map((item) => ({ id: item.id, payload: withoutId(item, { referenceNumber: item.id }) })) },
 ]
 

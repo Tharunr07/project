@@ -2,7 +2,6 @@ import { Camera, Images } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import GalleryGrid from '../components/sections/GalleryGrid'
 import CTASection from '../components/sections/CTASection'
-import Hero from '../components/sections/Hero'
 import Button from '../components/ui/Button'
 import FilterPills from '../components/ui/FilterPills'
 import { CardSkeletonGrid, EmptyState, ErrorState } from '../components/ui/States'
@@ -37,16 +36,14 @@ export default function Gallery() {
 
   return (
     <>
-      <Hero
-        size="page"
-        image={img.aerialCoast}
-        eyebrow="Gallery"
-        title="Scenes from twelve years on the road"
-        lead="Destination frames, hotel rooms, group photos and the small in-between moments our travellers send back after every trip."
-        breadcrumb={[{ label: 'Home', to: '/' }, { label: 'Gallery' }]}
-      />
-
-      <section className="shell py-12 sm:py-16">
+      <div className="bg-[#100E0D] -mt-[7.25rem] pt-[7.25rem] pb-4 sm:pb-6 flex items-end">
+        <div className="mx-auto w-full max-w-[80rem] px-6 sm:px-8 lg:px-10">
+          <span className="inline-block font-display text-2xl font-bold tracking-[0.2em] text-white sm:text-3xl">
+            GALLERY
+          </span>
+        </div>
+      </div>
+      <section className="shell pt-4 sm:pt-6 pb-12 sm:pb-16">
         {/* Category filter */}
         <div className="rounded-3xl bg-white p-5 shadow-card sm:p-6">
           <FilterPills

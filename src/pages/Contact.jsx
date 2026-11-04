@@ -41,7 +41,7 @@ export default function Contact() {
               <MethodCard
                 icon={Phone}
                 label="Call us"
-                lines={[company.phonePrimary, company.phoneSecondary]}
+                lines={[company.phonePrimary]}
                 action={{ label: 'Call Now', href: telLink }}
               />
               <MethodCard
@@ -57,7 +57,7 @@ export default function Contact() {
               <MethodCard
                 icon={Mail}
                 label="Email"
-                lines={[company.emailGeneral, company.emailGroups]}
+                lines={[company.emailGeneral]}
                 action={{ label: 'Write to us', href: mailLink }}
               />
               <MethodCard

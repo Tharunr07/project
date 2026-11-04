@@ -63,6 +63,7 @@ export default function AdminDestinations() {
       highlights: '',
       published: true,
       featured: false,
+      popular: false,
     }
   }
 
@@ -269,8 +270,13 @@ export default function AdminDestinations() {
             key: 'flags',
             header: 'Flags',
             align: 'center',
-            render: (destination) =>
-              destination.featured ? <Badge tone="gold" size="xs">Featured</Badge> : <span className="text-navy-300">—</span>,
+            render: (destination) => (
+              <div className="flex flex-wrap items-center justify-center gap-1">
+                {destination.featured && <Badge tone="gold" size="xs">Featured</Badge>}
+                {destination.popular && <Badge tone="crimson" size="xs">Popular</Badge>}
+                {!destination.featured && !destination.popular && <span className="text-navy-300">—</span>}
+              </div>
+            ),
           },
           {
             key: 'published',
@@ -372,6 +378,28 @@ export default function AdminDestinations() {
             <FormInput id="dest-distance" label="Distance note" value={values.distanceFromBase} onChange={set('distanceFromBase')} placeholder="160 km from Coimbatore" className="sm:col-span-2" />
           </section>
 
+          {/* Flags */}
+          <section className="grid gap-3 rounded-3xl bg-sand-50 p-5 ring-1 ring-inset ring-sand-200 sm:grid-cols-3">
+            {[
+              ['published', 'Published', 'Visible on the customer website'],
+              ['featured', 'Featured', 'Appears in the Featured Destinations section'],
+              ['popular', 'Popular', 'Marked as a popular destination'],
+            ].map(([field, labelText, hint]) => (
+              <label key={field} className="flex cursor-pointer items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={Boolean(values[field])}
+                  onChange={(event) => set(field)(event.target.checked)}
+                  className="mt-0.5 size-4 shrink-0 accent-crimson-600"
+                />
+                <span>
+                  <span className="block text-sm font-bold text-navy-900">{labelText}</span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-navy-400">{hint}</span>
+                </span>
+              </label>
+            ))}
+          </section>
+
           <section className="flex flex-wrap gap-4 rounded-3xl border border-dashed border-sand-300 p-5">
             {[
               ['heroImage', 'Hero image', values.heroImage],
@@ -448,7 +476,7 @@ export default function AdminDestinations() {
             </div>
           </section>
 
-          <section className="grid items-start gap-5 sm:grid-cols-[1fr_16rem]">
+          <section>
             <TextArea
               id="dest-highlights"
               label="Trip highlights"
@@ -457,22 +485,6 @@ export default function AdminDestinations() {
               rows={4}
               placeholder={'One highlight per line'}
             />
-            <div className="space-y-3 rounded-3xl bg-sand-50 p-4 ring-1 ring-inset ring-sand-200">
-              {[
-                ['published', 'Published'],
-                ['featured', 'Featured on home page'],
-              ].map(([field, labelText]) => (
-                <label key={field} className="flex cursor-pointer items-center gap-3 text-sm font-bold text-navy-900">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(values[field])}
-                    onChange={(event) => set(field)(event.target.checked)}
-                    className="size-4 accent-crimson-600"
-                  />
-                  {labelText}
-                </label>
-              ))}
-            </div>
           </section>
         </div>
       </Modal>

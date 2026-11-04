@@ -181,7 +181,8 @@ export default function AdminPackages() {
               <span className="flex justify-center gap-1.5">
                 {pkg.featured && <Badge tone="gold" size="xs">Featured</Badge>}
                 {pkg.popular && <Badge tone="crimson" size="xs">Popular</Badge>}
-                {!pkg.featured && !pkg.popular && <span className="text-navy-300">—</span>}
+                {pkg.mostBooked && <Badge tone="brand" size="xs">Most Booked</Badge>}
+                {!pkg.featured && !pkg.popular && !pkg.mostBooked && <span className="text-navy-300">—</span>}
               </span>
             ),
           },

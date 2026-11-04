@@ -8,6 +8,7 @@ import {
 import { db } from '../config'
 import { useSubscription } from '../hooks'
 import { deleteImageByPath, deleteImageByUrl } from '../storage'
+import { deleteSupabaseImage } from '../../supabase/storage'
 
 /**
  * `gallery` collection service — PHASE 2C.
@@ -76,8 +77,13 @@ export async function deleteGalleryItem(item) {
     throw Object.assign(new Error('Could not delete the gallery item.'), { cause: error })
   }
   // Cleanup after the document is safely gone; failures here are non-fatal.
-  if (item.storagePath) await deleteImageByPath(item.storagePath).catch(() => {})
-  else await deleteImageByUrl(item.src).catch(() => {})
+  if (item.storageBucket && item.storagePath) {
+    await deleteSupabaseImage(item.storageBucket, item.storagePath).catch(() => {})
+  } else if (item.storagePath) {
+    await deleteImageByPath(item.storagePath).catch(() => {})
+  } else {
+    await deleteImageByUrl(item.src).catch(() => {})
+  }
 }
 
 /** Every gallery item — admin management screen. */

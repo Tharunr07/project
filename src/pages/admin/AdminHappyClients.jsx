@@ -8,8 +8,8 @@ import FormInput from '../../components/ui/FormInput'
 import Modal from '../../components/ui/Modal'
 import SelectInput from '../../components/ui/SelectInput'
 import SmartImage from '../../components/ui/SmartImage'
-import TextArea from '../../components/ui/TextArea'
 import { useToast } from '../../context/AdminToastContext'
+import { deleteSupabaseImage } from '../../supabase/storage'
 import {
   ORGANIZATION_TYPES,
   deleteHappyClient,
@@ -23,11 +23,6 @@ const blankForm = () => ({
   organizationName: '',
   organizationType: 'College',
   logoUrl: '',
-  imageUrl: '',
-  review: '',
-  destination: '',
-  tripType: '',
-  location: '',
   displayOrder: 0,
   isFeatured: false,
   isActive: true,
@@ -88,18 +83,10 @@ export default function AdminHappyClients() {
       toast('Organization name is required', 'info')
       return
     }
-    if (values.review.trim().length < 5) {
-      toast('Review is required', 'info')
-      return
-    }
 
     const next = {
       ...values,
       organizationName: values.organizationName.trim(),
-      review: values.review.trim(),
-      destination: values.destination.trim(),
-      tripType: values.tripType.trim(),
-      location: values.location.trim(),
       displayOrder: Number(values.displayOrder) || 0,
     }
 
@@ -124,7 +111,16 @@ export default function AdminHappyClients() {
   const remove = async () => {
     const target = deleting
     try {
-      await deleteHappyClient(target.id)
+      // Best-effort cleanup of uploaded Supabase images only.
+      const cleanups = []
+      if (target?.logoStorageBucket && target?.logoStoragePath) {
+        cleanups.push(deleteSupabaseImage(target.logoStorageBucket, target.logoStoragePath).catch(() => {}))
+      }
+      if (target?.imageStorageBucket && target?.imageStoragePath) {
+        cleanups.push(deleteSupabaseImage(target.imageStorageBucket, target.imageStoragePath).catch(() => {}))
+      }
+      await Promise.all(cleanups)
+      await deleteHappyClient(target?.id ?? target)
       toast('Happy Client deleted', 'info')
     } catch (err) {
       toast(err.message ?? 'Could not delete the Happy Client', 'error')
@@ -222,7 +218,9 @@ export default function AdminHappyClients() {
                 className="cursor-pointer"
                 title={`Click to ${client.isActive ? 'deactivate' : 'activate'}`}
               >
-                <Badge status={client.isActive ? 'Active' : 'Inactive'} dot />
+                <Badge tone={client.isActive ? 'green' : 'crimson'} dot>
+                  {client.isActive ? 'ACTIVE' : 'INACTIVE'}
+                </Badge>
               </button>
 
               {/* Actions */}
@@ -271,36 +269,20 @@ export default function AdminHappyClients() {
         }
       >
         <div className="space-y-5">
-          {/* Images */}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1.5 block text-sm font-semibold text-navy-800">Institution Logo</label>
-              <button
-                type="button"
-                onClick={() => setPickerField('logoUrl')}
-                className="group flex h-24 w-full items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-sand-300 bg-sand-50 transition-colors hover:border-brand-400 hover:bg-brand-50/30"
-              >
-                {values.logoUrl ? (
-                  <SmartImage src={values.logoUrl} alt="Logo" className="h-full w-full object-contain p-2" />
-                ) : (
-                  <span className="text-xs font-semibold text-navy-400 group-hover:text-brand-600">Pick logo</span>
-                )}
-              </button>
-            </div>
-            <div>
-              <label className="mb-1.5 block text-sm font-semibold text-navy-800">Trip Image</label>
-              <button
-                type="button"
-                onClick={() => setPickerField('imageUrl')}
-                className="group flex h-24 w-full items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-sand-300 bg-sand-50 transition-colors hover:border-brand-400 hover:bg-brand-50/30"
-              >
-                {values.imageUrl ? (
-                  <SmartImage src={values.imageUrl} alt="Trip" className="h-full w-full object-cover" />
-                ) : (
-                  <span className="text-xs font-semibold text-navy-400 group-hover:text-brand-600">Pick image</span>
-                )}
-              </button>
-            </div>
+          {/* Institution Logo only */}
+          <div>
+            <label className="mb-1.5 block text-sm font-semibold text-navy-800">Institution Logo</label>
+            <button
+              type="button"
+              onClick={() => setPickerField('logoUrl')}
+              className="group flex h-24 w-full items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-sand-300 bg-sand-50 transition-colors hover:border-brand-400 hover:bg-brand-50/30"
+            >
+              {values.logoUrl ? (
+                <SmartImage src={values.logoUrl} alt="Logo" className="h-full w-full object-contain p-2" />
+              ) : (
+                <span className="text-xs font-semibold text-navy-400 group-hover:text-brand-600">Pick logo</span>
+              )}
+            </button>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -318,40 +300,6 @@ export default function AdminHappyClients() {
               value={values.organizationType}
               onChange={set('organizationType')}
               options={ORGANIZATION_TYPES.map((t) => ({ value: t, label: t }))}
-            />
-          </div>
-
-          <TextArea
-            id="hc-review"
-            label="Short Review"
-            required
-            value={values.review}
-            onChange={set('review')}
-            rows={3}
-            placeholder="What the group said about their trip…"
-          />
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <FormInput
-              id="hc-destination"
-              label="Destination"
-              value={values.destination}
-              onChange={set('destination')}
-              placeholder="e.g. Ooty"
-            />
-            <FormInput
-              id="hc-tripType"
-              label="Trip Type"
-              value={values.tripType}
-              onChange={set('tripType')}
-              placeholder="e.g. College Tour"
-            />
-            <FormInput
-              id="hc-location"
-              label="Location"
-              value={values.location}
-              onChange={set('location')}
-              placeholder="e.g. Chennai"
             />
           </div>
 
@@ -390,9 +338,18 @@ export default function AdminHappyClients() {
         open={Boolean(pickerField)}
         onClose={() => setPickerField(null)}
         title="Pick an image"
-        folder="happy-clients"
+        folder="happyclient"
         entityId={editing?.id ?? null}
-        onSelect={(url) => set(pickerField)(url)}
+        onSelect={(url, meta) => {
+          set(pickerField)(url)
+          if (meta?.storagePath) {
+            setValues((v) => ({
+              ...v,
+              logoStoragePath: meta.storagePath,
+              logoStorageBucket: meta.storageBucket ?? 'happyclient',
+            }))
+          }
+        }}
       />
 
       <ConfirmDialog

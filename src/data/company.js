@@ -19,7 +19,6 @@ export const company = {
   whatsappDigits: '917338801738',
   emailGeneral: 'avengersholidayss@gmail.com',
   emailSupport: 'support@avengersholidays.in',
-  emailGroups: 'groups@avengersholidays.in',
 
   address: {
     line1: '2nd Floor, Sundaram Arcade',

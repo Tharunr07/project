@@ -6,6 +6,7 @@ import {
   updateDocFields,
 } from '../firestore'
 import { db } from '../config'
+import { deleteSupabaseImage } from '../../supabase/storage'
 import { useSubscription } from '../hooks'
 
 /**
@@ -55,15 +56,12 @@ export function subscribeHappyClients() {
     subscribeCollection(COLLECTION, { onData: (list) => onData(byOrder(list)), onError })
 }
 
-/** Clients excluded from the public display (retained in Firestore for admin). */
-const PUBLIC_EXCLUDED = new Set(['Happy Family Tours', 'Sunrise Technologies'])
-
 /** Active happy clients for the public Home Page marquee. */
 export function subscribeActiveHappyClients() {
   return (onData, onError) =>
     subscribeCollection(COLLECTION, {
       filters: [where('isActive', '==', true)],
-      onData: (list) => onData(byOrder(list).filter((c) => !PUBLIC_EXCLUDED.has(c.organizationName))),
+      onData: (list) => onData(byOrder(list)),
       onError,
     })
 }
@@ -105,12 +103,28 @@ export async function updateHappyClientFields(id, fields) {
   }
 }
 
-/** Delete a happy client. */
-export async function deleteHappyClient(id) {
+/** Delete a happy client, then best-effort delete its uploaded image. */
+export async function deleteHappyClient(clientOrId) {
+  const id = typeof clientOrId === 'string' ? clientOrId : clientOrId?.id
+  const client = typeof clientOrId === 'string' ? null : clientOrId
   try {
     await deleteDocById(COLLECTION, id)
   } catch (error) {
     throw Object.assign(new Error('Could not delete the happy client.'), { cause: error })
+  }
+  // Cleanup after the document is safely gone; failures here are non-fatal.
+  const supaDeletes = []
+  if (client?.logoStorageBucket && client?.logoStoragePath) {
+    supaDeletes.push(deleteSupabaseImage(client.logoStorageBucket, client.logoStoragePath).catch(() => {}))
+  }
+  if (client?.imageStorageBucket && client?.imageStoragePath) {
+    supaDeletes.push(deleteSupabaseImage(client.imageStorageBucket, client.imageStoragePath).catch(() => {}))
+  }
+  if (supaDeletes.length) await Promise.all(supaDeletes)
+  else {
+    // legacy Firebase Storage URLs
+    if (client?.logoUrl) await (await import('../storage')).deleteImageByUrl(client.logoUrl).catch(() => {})
+    if (client?.imageUrl) await (await import('../storage')).deleteImageByUrl(client.imageUrl).catch(() => {})
   }
 }
 

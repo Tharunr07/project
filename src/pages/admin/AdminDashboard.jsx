@@ -155,13 +155,19 @@ export default function AdminDashboard() {
         ))}
       </div>
 
+      {ledger.length === 0 && (
+        <p className="rounded-2xl border border-sand-200 bg-sand-50 px-5 py-4 text-sm font-medium text-navy-500">
+          No business data available yet. Add trips, bills and expenses to see statistics and charts.
+        </p>
+      )}
+
       {/* Charts */}
       <div className="grid gap-5 lg:grid-cols-2">
         <ChartCard title="Monthly trips" subtitle={`Trips operated per month · ${year}`}>
           <BarChart data={monthly} margin={{ top: 4, right: 8, left: -18, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke="#eae4d9" />
             <XAxis dataKey="month" {...AXIS_PROPS} />
-            <YAxis allowDecimals={false} {...AXIS_PROPS} />
+            <YAxis allowDecimals={false} domain={[0, 'auto']} {...AXIS_PROPS} />
             <Tooltip {...tooltipStyle()} formatter={(value) => [`${value} trips`, null]} />
             <Bar dataKey="trips" name="Trips" fill={CHART_COLORS[0]} radius={[6, 6, 0, 0]} maxBarSize={34} />
           </BarChart>
@@ -171,7 +177,7 @@ export default function AdminDashboard() {
           <ComposedChart data={monthly} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke="#eae4d9" />
             <XAxis dataKey="month" {...AXIS_PROPS} />
-            <YAxis {...AXIS_PROPS} tickFormatter={compactTick} />
+            <YAxis {...AXIS_PROPS} domain={[0, 'auto']} tickFormatter={compactTick} />
             <Tooltip
               {...tooltipStyle()}
               formatter={(value, name) => [formatCurrency(value), name]}
@@ -200,7 +206,7 @@ export default function AdminDashboard() {
             </defs>
             <CartesianGrid vertical={false} stroke="#eae4d9" />
             <XAxis dataKey="month" {...AXIS_PROPS} />
-            <YAxis allowDecimals={false} {...AXIS_PROPS} />
+            <YAxis allowDecimals={false} domain={[0, 'auto']} {...AXIS_PROPS} />
             <Tooltip {...tooltipStyle()} formatter={(value) => [`${value} travellers`, null]} />
             <Area
               dataKey="travellers"
@@ -248,7 +254,7 @@ export default function AdminDashboard() {
           margin={{ top: 4, right: 16, left: 8, bottom: 0 }}
         >
           <CartesianGrid horizontal={false} stroke="#eae4d9" />
-          <XAxis type="number" {...AXIS_PROPS} tickFormatter={compactTick} />
+          <XAxis type="number" {...AXIS_PROPS} domain={[0, 'auto']} tickFormatter={compactTick} />
           <YAxis type="category" dataKey="destination" width={120} {...AXIS_PROPS} />
           <Tooltip
             {...tooltipStyle()}

@@ -4,25 +4,13 @@ import SmartImage from '../ui/SmartImage'
 
 const ADVANCE_MS = 2500
 
-const LOGO_PATHS = [
-  '/logo/logo1.png', '/logo/logo2.png', '/logo/logo3.png', '/logo/logo4.jpg',
-  '/logo/logo5.jpg', '/logo/logo6.png', '/logo/logo7.png', '/logo/logo8.png',
-  '/logo/logo9.jpg', '/logo/logo10.png', '/logo/logo11.png', '/logo/logo12.png',
-  '/logo/logo13.png', '/logo/logo14.png', '/logo/logo15.png', '/logo/logo16.png',
-  '/logo/logo17.png', '/logo/logo18.png', '/logo/logo19.png', '/logo/logo20.png',
-  '/logo/logo21.png', '/logo/logo22.png', '/logo/logo23.png', '/logo/logo24.png',
-  '/logo/logo25.png', '/logo/logo26.png', '/logo/logo27.png', '/logo/logo28.png',
-  '/logo/logo30.png', '/logo/logo31.png', '/logo/logo32.png', '/logo/logo33.png',
-  '/logo/logo34.png', '/logo/logo35.png', '/logo/logo36.png'
-];
-
 export default function TestimonialCarousel() {
   const { data: clients, loading, error } = useActiveHappyClients()
   const list = useMemo(() => clients ?? [], [clients])
-  const total = LOGO_PATHS.length
+  const total = list.length
 
   const [active, setActive] = useState(0)
-  const [paused, setPaused] = useState(false)
+  const [paused] = useState(false)
   const [reducedMotion, setReducedMotion] = useState(false)
   const timerRef = useRef(null)
 
@@ -78,9 +66,33 @@ export default function TestimonialCarousel() {
     return () => window.removeEventListener('keydown', onKey)
   }, [nextSlide, prev])
 
+  const activeClient = total > 0 ? list[active % total] : null
 
+  if (loading) {
+    return (
+      <section className="hc-section">
+        <div className="hc-section__inner">
+          <div className="hc-gallery" aria-label="Loading testimonials">
+            <div className="skeleton hc-skeleton-center" />
+          </div>
+        </div>
+      </section>
+    )
+  }
 
-  const activeClient = list.length > 0 ? list[active % list.length] : null
+  if (error || total === 0) {
+    return (
+      <section className="hc-section">
+        <div className="hc-section__inner">
+          <div className="hc-header">
+            <p className="hc-header__eyebrow">Memorable journeys. Happy travellers.</p>
+            <h2 className="hc-header__title">HAPPY CLIENTS</h2>
+          </div>
+          <div className="hc-empty">No happy clients to show yet.</div>
+        </div>
+      </section>
+    )
+  }
 
   return (
     <section className="hc-section">
@@ -97,71 +109,59 @@ export default function TestimonialCarousel() {
           </p>
         </div>
 
-        {loading ? (
-          <div className="hc-gallery" aria-label="Loading testimonials">
-            <div className="skeleton hc-skeleton-center" />
-          </div>
-        ) : error ? (
-          <div className="hc-empty">Could not load testimonials</div>
-        ) : (
-          <>
-            {/* Logo Gallery */}
-            <div
-              className="hc-gallery"
-            >
-              {LOGO_PATHS.map((photoSrc, i) => {
-                const client = list.length > 0 ? list[i % list.length] : null
-                let offset = i - active
-                if (offset > total / 2) offset -= total
-                if (offset < -total / 2) offset += total
+        <div className="hc-gallery" aria-label="Happy clients carousel">
+          {list.map((client, i) => {
+            let offset = i - active
+            if (offset > total / 2) offset -= total
+            if (offset < -total / 2) offset += total
+            const absOffset = Math.abs(offset)
+            const isLeft = offset < 0
+            const sign = isLeft ? 1 : (offset > 0 ? -1 : 0)
 
-                const absOffset = Math.abs(offset)
-                const isLeft = offset < 0
-                const sign = isLeft ? 1 : (offset > 0 ? -1 : 0)
-
-                return (
-                  <div
-                    key={photoSrc}
-                    className={`hc-photo ${absOffset === 0 ? 'hc-photo--active' : ''}`}
-                    onClick={() => absOffset !== 0 && go(i)}
-                    role={absOffset !== 0 ? 'button' : undefined}
-                    tabIndex={absOffset !== 0 ? 0 : undefined}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && absOffset !== 0) go(i)
-                    }}
-                    aria-label={
-                      absOffset !== 0 ? `View ${client?.organizationName ?? 'Client'}` : undefined
-                    }
-                    data-offset={offset}
-                    data-abs-offset={absOffset}
-                    style={{
-                      '--offset': offset,
-                      '--abs-offset': absOffset,
-                      '--sign': sign,
-                      background: 'transparent',
-                      boxShadow: 'none',
-                    }}
-                  >
-                    <SmartImage
-                      src={photoSrc}
-                      alt={`${client?.organizationName ?? 'Client'} logo`}
-                      className="hc-photo-img"
-                      imgClassName="!object-contain !bg-transparent"
-                      style={{ objectFit: 'contain', background: 'transparent' }}
-                      loading={absOffset <= 2 ? 'eager' : 'lazy'}
-                    />
-                  </div>
-                )
-              })}
-            </div>
-
-            {/* Client Info */}
-            {activeClient && (
-              <div className="hc-info">
-                <p className="hc-info__name">{activeClient.organizationName}</p>
+            return (
+              <div
+                key={client.id}
+                className={`hc-photo ${absOffset === 0 ? 'hc-photo--active' : ''}`}
+                onClick={() => absOffset !== 0 && go(i)}
+                role={absOffset !== 0 ? 'button' : undefined}
+                tabIndex={absOffset !== 0 ? 0 : undefined}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && absOffset !== 0) go(i)
+                }}
+                aria-label={absOffset !== 0 ? `View ${client.organizationName}` : undefined}
+                data-offset={offset}
+                data-abs-offset={absOffset}
+                style={{
+                  '--offset': offset,
+                  '--abs-offset': absOffset,
+                  '--sign': sign,
+                  background: 'transparent',
+                  boxShadow: 'none',
+                }}
+              >
+                {client.logoUrl ? (
+                  <SmartImage
+                    src={client.logoUrl}
+                    alt={`${client.organizationName} logo`}
+                    className="hc-photo-img"
+                    imgClassName="!object-contain !bg-transparent"
+                    style={{ objectFit: 'contain', background: 'transparent' }}
+                    loading={absOffset <= 2 ? 'eager' : 'lazy'}
+                  />
+                ) : (
+                  <span className="flex h-full w-full items-center justify-center px-3 text-center text-xs font-bold text-navy-700">
+                    {client.organizationName}
+                  </span>
+                )}
               </div>
-            )}
-          </>
+            )
+          })}
+        </div>
+
+        {activeClient && (
+          <div className="hc-info">
+            <p className="hc-info__name">{activeClient.organizationName}</p>
+          </div>
         )}
       </div>
     </section>

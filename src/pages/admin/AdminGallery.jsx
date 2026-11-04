@@ -67,6 +67,7 @@ export default function AdminGallery() {
       await addGalleryItem({
         src: draft.src,
         storagePath: draft.storagePath ?? null,
+        storageBucket: draft.storageBucket ?? null,
         title: draft.title.trim(),
         category: draft.category,
         destination: draft.destination || '—',
@@ -190,7 +191,7 @@ export default function AdminGallery() {
         onClose={() => setAddOpen(false)}
         size="lg"
         title="Add a gallery image"
-        description="Upload to Firebase Storage, pick a previously uploaded photo, or paste any image URL."
+        description="Upload to Supabase Storage, pick a previously uploaded photo, or paste any image URL."
         footer={
           <>
             <Button variant="outline" size="sm" onClick={() => setAddOpen(false)} disabled={saving}>
@@ -264,7 +265,7 @@ export default function AdminGallery() {
         onClose={() => setPickerOpen(false)}
         folder="gallery"
         onSelect={(url, meta) =>
-          setDraft((current) => ({ ...current, src: url, storagePath: meta?.storagePath ?? null }))
+          setDraft((current) => ({ ...current, src: url, storagePath: meta?.storagePath ?? null, storageBucket: meta?.storageBucket ?? null }))
         }
       />
 

@@ -170,7 +170,7 @@ export default function About() {
       />
 
       {/* Story */}
-      <section className="shell py-12 sm:py-16 lg:py-20">
+      <section className="shell py-10 sm:py-12 lg:py-16">
         <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
           <div ref={storyTextRef} className="reveal">
             <SectionTitle
@@ -238,7 +238,7 @@ export default function About() {
       </section>
 
       {/* Live-stat strip */}
-      <section className="bg-navy-950 py-14 sm:py-16">
+      <section className="bg-navy-950 py-10 sm:py-14">
         <div ref={statsRef} className="shell reveal">
           <SectionTitle
             align="center"
@@ -264,7 +264,7 @@ export default function About() {
       </section>
 
       {/* Services */}
-      <section className="shell py-12 sm:py-16 lg:py-20">
+      <section className="shell py-10 sm:py-12 lg:py-16">
         <div ref={servicesHeaderRef} className="reveal">
           <SectionTitle
             eyebrow="What we handle"
@@ -280,7 +280,7 @@ export default function About() {
       </section>
 
       {/* Trip types */}
-      <section className="bg-white py-12 sm:py-16 lg:py-20">
+      <section className="bg-white py-10 sm:py-12 lg:py-16">
         <div className="shell">
           <div ref={tripTypesHeaderRef} className="reveal">
             <SectionTitle
@@ -298,7 +298,7 @@ export default function About() {
       </section>
 
       {/* South India coverage */}
-      <section className="shell py-12 sm:py-16 lg:py-20">
+      <section className="shell py-10 sm:py-12 lg:py-16">
         <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
           <div ref={coverageTextRef} className="reveal">
             <SectionTitle
@@ -348,7 +348,7 @@ export default function About() {
       </section>
 
       {/* Why choose */}
-      <section className="bg-white py-12 sm:py-16 lg:py-20">
+      <section className="bg-white py-10 sm:py-12 lg:py-16">
         <div className="shell">
           <div ref={whyHeaderRef} className="reveal">
             <SectionTitle
@@ -371,7 +371,7 @@ export default function About() {
       </section>
 
       {/* Mission / Vision */}
-      <section className="shell pb-12 sm:pb-16 lg:pb-20">
+      <section className="shell pb-10 sm:pb-12 lg:pb-16">
         <div ref={missionRef} className="reveal grid gap-5 lg:grid-cols-2">
           <MissionCard
             eyebrow="Our mission"

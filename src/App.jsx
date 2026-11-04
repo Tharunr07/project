@@ -72,8 +72,22 @@ export default function App() {
           >
             <Route index element={<Navigate to="/admin/dashboard" replace />} />
             <Route path="dashboard" element={<AdminDashboard />} />
-            <Route path="packages" element={<AdminPackages />} />
-            <Route path="destinations" element={<AdminDestinations />} />
+            <Route
+              path="packages"
+              element={
+                <RequireAuth adminOnly>
+                  <AdminPackages />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="destinations"
+              element={
+                <RequireAuth adminOnly>
+                  <AdminDestinations />
+                </RequireAuth>
+              }
+            />
             <Route path="trips" element={<AdminTrips />} />
             <Route path="expenses" element={<AdminExpenses />} />
             <Route path="bills" element={<AdminBills />} />

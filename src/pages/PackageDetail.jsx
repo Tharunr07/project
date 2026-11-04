@@ -515,22 +515,30 @@ export default function PackageDetail() {
       </div>
 
       {/* ------------------------------------------------------------- gallery */}
-      <section className="bg-sand-100 py-14 sm:py-20">
-        <div className="shell">
-          <SectionTitle eyebrow="Photo gallery" title={`${pkg.name} in pictures`} />
-          <div className="mt-12">
+      {Array.isArray(pkg.gallery) && pkg.gallery.length > 0 && (
+        <section className="bg-sand-100 py-14 sm:py-20">
+          <div className="shell">
+            <SectionTitle eyebrow="Photo gallery" title={`${pkg.name} in pictures`} />
+            <div className="mt-12">
             <GalleryGrid
-              items={pkg.gallery.map((src, index) => ({
-                id: `${pkg.id}-${index}`,
-                src,
-                title: `${pkg.name} — frame ${index + 1}`,
-                destination: pkg.destination,
-                category: pkg.category,
-              }))}
+              items={(pkg.gallery ?? [])
+                .map((item, index) => {
+                  const src = typeof item === 'string' ? item : item?.src ?? item?.url ?? ''
+                  if (!src) return null
+                  return {
+                    id: `${pkg.id}-${index}`,
+                    src,
+                    title: (typeof item === 'string' ? '' : item?.title) || `${pkg.name} — frame ${index + 1}`,
+                    destination: pkg.destination,
+                    category: pkg.category,
+                  }
+                })
+                .filter(Boolean)}
             />
           </div>
         </div>
       </section>
+      )}
 
       {/* ------------------------------------------------------------- related */}
       {related.length > 0 && (

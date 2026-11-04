@@ -9,6 +9,7 @@ export const NAV_LINKS = [
   { label: 'Home', to: '/' },
   { label: 'Destinations', to: '/destinations' },
   { label: 'Packages', to: '/packages' },
+  { label: 'Gallery', to: '/gallery' },
   { label: 'Reviews', to: '/reviews' },
   { label: 'About', to: '/about' },
   { label: 'Contact Us', to: '/contact' },
@@ -22,10 +23,17 @@ export default function Navbar() {
   const isHome = pathname === '/'
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40)
+    const onScroll = () => {
+      const isScrolled = window.scrollY > 40
+      setScrolled(isScrolled)
+      document.documentElement.classList.toggle('topbar-hidden', isScrolled)
+    }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      document.documentElement.classList.remove('topbar-hidden')
+    }
   }, [])
 
   useEffect(() => {
@@ -54,7 +62,7 @@ export default function Navbar() {
       role="banner"
     >
       {/* ── Top contact bar ──────────────────────────────────── */}
-      <div className="site-header__topbar">
+      <div className={`site-header__topbar ${scrolled ? 'site-header__topbar--hidden' : ''}`}>
         <div className="site-header__topbar-inner">
           <div className="site-header__topbar-left">
             <a href={telLink} className="site-header__topbar-item">

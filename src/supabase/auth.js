@@ -1,0 +1,24 @@
+import { supabase } from './client'
+
+/** Sign in to Supabase with the same credentials used for Firebase. */
+export async function signInSupabase(email, password) {
+  if (!supabase) return null
+  const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+  if (error) {
+    const msg = /not confirmed/i.test(error.message || '')
+      ? 'Supabase email not confirmed. Disable email confirmation in Supabase Auth settings or confirm the admin email.'
+      : error.message || 'Supabase sign-in failed.'
+    throw new Error(msg)
+  }
+  return data.session
+}
+
+export async function signOutSupabase() {
+  if (!supabase) return
+  await supabase.auth.signOut().catch(() => {})
+}
+
+export function getSupabaseSession() {
+  if (!supabase) return null
+  return supabase.auth.getSession()
+}

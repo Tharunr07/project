@@ -31,7 +31,7 @@ export default function AdminSidebar({ open, onClose }) {
       >
         {/* Brand + close */}
         <div className="flex items-center justify-between gap-3 px-5 pt-6 pb-5">
-          <Logo size="sm" tone="light" to="/admin/dashboard" />
+          <Logo size="sm" tone="light" showName={false} showTagline={false} to="/admin/dashboard" />
           <button
             type="button"
             onClick={onClose}
@@ -42,7 +42,7 @@ export default function AdminSidebar({ open, onClose }) {
           </button>
         </div>
 
-        <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
+        <nav className="admin-sidebar-scroll min-h-0 flex-1 overflow-y-auto px-3 pb-4">
           {NAV_SECTIONS.map((section) => (
             <div key={section.label} className="mb-5">
               <p className="mb-2 px-3 text-[0.625rem] font-bold tracking-[0.18em] text-navy-500 uppercase">

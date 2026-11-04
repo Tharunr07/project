@@ -38,6 +38,7 @@ const EMPTY = {
   published: true,
   featured: false,
   popular: false,
+  mostBooked: false,
   tags: '',
   image: '',
   gallery: [],
@@ -100,6 +101,7 @@ function toPackage(values, existing, destinationRows = []) {
     published: Boolean(values.published),
     featured: Boolean(values.featured),
     popular: Boolean(values.popular),
+    mostBooked: Boolean(values.mostBooked),
     tags: values.tags
       .split(',')
       .map((tag) => tag.trim())
@@ -282,6 +284,7 @@ export default function PackageForm({ open, onClose, onSave, initial = null, bus
               ['published', 'Published', 'Visible on the customer website'],
               ['featured', 'Featured', 'Appears in home-page highlights'],
               ['popular', 'Popular', 'Shows in popular packages row'],
+              ['mostBooked', 'Most Booked', 'Displays the red MOST BOOKED badge on the customer card'],
             ].map(([field, label, hint]) => (
               <label key={field} className="flex cursor-pointer items-start gap-3">
                 <input
@@ -632,7 +635,11 @@ export default function PackageForm({ open, onClose, onSave, initial = null, bus
           if (!values.image) {
             set('image')(url)
           } else {
-            set('gallery')([...values.gallery, url])
+            setValues((current) => ({
+              ...current,
+              gallery: [...(current.gallery ?? []), url],
+            }))
+            setErrors((current) => ({ ...current, gallery: undefined }))
           }
         }}
       />

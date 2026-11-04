@@ -101,36 +101,33 @@ export default function GalleryGrid({ items = [], columns = 'sm:grid-cols-2 lg:g
         className="bg-transparent! shadow-none! max-h-[94vh] rounded-none! sm:rounded-none!"
       >
         {active && (
-          <div className="relative">
-            <SmartImage
+          <div className="mx-auto flex w-fit max-w-[90vw] flex-col items-center gap-2.5">
+            <img
               src={active.src}
               alt={active.title || ''}
-              loading="eager"
-              ratio="aspect-16/10"
-              className="max-h-[74vh] rounded-2xl bg-navy-950"
-              imgClassName="object-contain!"
+              className="max-h-[75vh] max-w-full rounded-2xl object-contain shadow-2xl"
             />
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-navy-950/85 px-5 py-4 backdrop-blur">
-              <div className="min-w-0">
+            <div className="flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl bg-navy-950/85 px-4 py-2.5 backdrop-blur">
+              <div className="min-w-0 flex-1">
                 {active.title && (
-                  <p className="truncate font-display text-lg font-bold text-white">
+                  <p className="truncate font-display text-base font-bold text-white sm:text-lg">
                     {active.title}
                   </p>
                 )}
-                <p className="mt-0.5 text-xs font-semibold text-navy-300">
+                <p className="mt-0.5 truncate text-xs font-semibold text-navy-300">
                   {[active.destination, active.category].filter(Boolean).join(' · ')}
                   {active.destination || active.category ? ' · ' : ''}
                   {activeIndex + 1} of {photos.length}
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 <button
                   type="button"
                   onClick={() => step(-1)}
                   aria-label="Previous photo"
-                  className="grid size-10 cursor-pointer place-content-center rounded-full bg-white/12 text-white ring-1 ring-inset ring-white/25 transition-colors hover:bg-white/25"
+                  className="grid size-9 cursor-pointer place-content-center rounded-full bg-white/12 text-white ring-1 ring-inset ring-white/25 transition-colors hover:bg-white/25 sm:size-10"
                 >
                   <ChevronLeft size={18} strokeWidth={2.2} aria-hidden="true" />
                 </button>
@@ -138,7 +135,7 @@ export default function GalleryGrid({ items = [], columns = 'sm:grid-cols-2 lg:g
                   type="button"
                   onClick={() => step(1)}
                   aria-label="Next photo"
-                  className="grid size-10 cursor-pointer place-content-center rounded-full bg-white/12 text-white ring-1 ring-inset ring-white/25 transition-colors hover:bg-white/25"
+                  className="grid size-9 cursor-pointer place-content-center rounded-full bg-white/12 text-white ring-1 ring-inset ring-white/25 transition-colors hover:bg-white/25 sm:size-10"
                 >
                   <ChevronRight size={18} strokeWidth={2.2} aria-hidden="true" />
                 </button>
@@ -146,7 +143,7 @@ export default function GalleryGrid({ items = [], columns = 'sm:grid-cols-2 lg:g
                   type="button"
                   onClick={() => setActiveIndex(null)}
                   aria-label="Close photo viewer"
-                  className="grid size-10 cursor-pointer place-content-center rounded-full bg-crimson-600 text-white transition-colors hover:bg-crimson-700"
+                  className="grid size-9 cursor-pointer place-content-center rounded-full bg-crimson-600 text-white transition-colors hover:bg-crimson-700 sm:size-10"
                 >
                   <X size={18} strokeWidth={2.2} aria-hidden="true" />
                 </button>

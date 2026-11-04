@@ -33,7 +33,7 @@ const HIGHLIGHTS = [
     title: 'Nilgiri toy train',
     note: 'UNESCO-listed mountain railway between Ooty and Coonoor.',
     image: img.hillRailway,
-    span: 'lg:col-span-2 lg:row-span-2',
+    span: '',
   },
   {
     icon: Ship,
@@ -54,7 +54,7 @@ const HIGHLIGHTS = [
     title: 'Sunrise viewpoints',
     note: 'Early slots before the crowds reach the ridge.',
     image: img.sunriseHill,
-    span: 'lg:col-span-2',
+    span: '',
   },
   {
     icon: Flame,
@@ -79,7 +79,7 @@ function HighlightTile({ item, index }) {
   return (
     <article
       ref={ref}
-      className={`reveal group relative isolate min-h-56 overflow-hidden rounded-3xl ${item.span}`}
+      className="reveal group relative isolate aspect-[4/3] overflow-hidden rounded-2xl"
       style={{ transitionDelay: `${index * 60}ms` }}
     >
       <SmartImage
@@ -126,7 +126,11 @@ export default function Home() {
   )
 
   const featuredPackages = useMemo(
-    () => (publishedPackages ?? []).filter((pkg) => pkg.featured || pkg.popular).slice(0, 6),
+    () => (publishedPackages ?? []).filter((pkg) => pkg.featured).slice(0, 6),
+    [publishedPackages],
+  )
+  const popularPackages = useMemo(
+    () => (publishedPackages ?? []).filter((pkg) => pkg.popular).slice(0, 6),
     [publishedPackages],
   )
 
@@ -149,10 +153,10 @@ export default function Home() {
 
         <div className="relative z-10">
           {/* ── 3. Trust Strip ─────────────────────────────────────────────── */}
-          <TrustStrip averageRating={averageRating} reviewCount={reviewCount} className="!bg-transparent" />
+          <TrustStrip averageRating={averageRating} reviewCount={reviewCount} className="!bg-transparent !py-6 sm:!py-8" />
 
           {/* ── 4. Statistics ──────────────────────────────────────────────── */}
-          <section className="py-12 sm:py-14 lg:py-16">
+          <section className="pt-6 sm:pt-8 pb-12 sm:pb-14 lg:pb-16">
             <div className="shell">
           <div className="mb-6 lg:mb-8">
             <p className="mb-3 text-[0.6875rem] font-semibold tracking-[0.2em] uppercase text-gold-400">
@@ -200,6 +204,28 @@ export default function Home() {
       {/* ── 6b. South India's Most Visited Places ─────────────────────── */}
       <MostVisitedDestinations />
 
+      {/* ── 7c. Featured packages ──────────────────────────────────────── */}
+      {featuredPackages.length > 0 && (
+        <section className="shell py-16 sm:py-20 lg:py-24">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <SectionTitle
+              eyebrow="Featured packages"
+              title="Hand-picked trips our travellers love most"
+              lead="Every package includes stay, travel, listed meals and entry tickets. Prices are per person on twin sharing."
+            />
+            <Button to="/packages" variant="outline" size="md">
+              View All Packages
+            </Button>
+          </div>
+
+          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {featuredPackages.map((pkg, index) => (
+              <PackageCard key={pkg.id} pkg={pkg} delay={index * 70} />
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* ── 8. Packages ───────────────────────────────────────────────── */}
       <section className="bg-sand-100 py-16 sm:py-20 lg:py-24">
         <div className="shell">
@@ -214,9 +240,9 @@ export default function Home() {
             </Button>
           </div>
 
-          {featuredPackages.length > 0 ? (
+          {popularPackages.length > 0 ? (
             <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {featuredPackages.map((pkg, index) => (
+              {popularPackages.map((pkg, index) => (
                 <PackageCard key={pkg.id} pkg={pkg} delay={index * 70} />
               ))}
             </div>
@@ -236,7 +262,7 @@ export default function Home() {
           lead="A quick look at what sits inside our itineraries — the experiences we build the driving schedule around."
         />
 
-        <div className="mt-12 grid auto-rows-[14rem] gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {HIGHLIGHTS.map((item, index) => (
             <HighlightTile key={item.title} item={item} index={index} />
           ))}

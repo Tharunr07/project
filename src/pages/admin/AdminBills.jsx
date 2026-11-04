@@ -14,9 +14,10 @@ import TextArea from '../../components/ui/TextArea'
 import { useEscapeKey } from '../../hooks'
 import { useToast } from '../../context/AdminToastContext'
 import { deriveBillTotals } from '../../data/bills'
+import html2canvas from 'html2canvas'
+import { jsPDF } from 'jspdf'
 import { BILL_STATUSES, PAYMENT_MODES } from '../../data/constants'
 import {
-  billDocId,
   billNumberOf,
   deleteBill as deleteBillDoc,
   nextBillNumber,
@@ -502,6 +503,7 @@ function BillGeneratorModal({ open, onClose, onIssue, nextBillId, trips, busy = 
  */
 function PrintOverlay({ bill, onClose }) {
   const toast = useToast()
+  const [downloading, setDownloading] = useState(false)
   useEscapeKey(onClose, Boolean(bill))
 
   useEffect(() => {
@@ -509,6 +511,49 @@ function PrintOverlay({ bill, onClose }) {
     document.body.classList.add('bill-open')
     return () => document.body.classList.remove('bill-open')
   }, [bill])
+
+  const handleDownload = async () => {
+    if (downloading) return
+    const sheet = document.querySelector('.print-sheet')
+    if (!sheet) {
+      toast('Nothing to download.', 'error')
+      return
+    }
+    setDownloading(true)
+    try {
+      const canvas = await html2canvas(sheet, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+      })
+      const imgData = canvas.toDataURL('image/png')
+      const pdf = new jsPDF('p', 'mm', 'a4')
+      const pageWidth = pdf.internal.pageSize.getWidth()
+      const pageHeight = pdf.internal.pageSize.getHeight()
+      const margin = 10
+      const usableWidth = pageWidth - margin * 2
+      const imgWidth = usableWidth
+      const imgHeight = (canvas.height * imgWidth) / canvas.width
+      let heightLeft = imgHeight
+      let position = margin
+      pdf.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight)
+      heightLeft -= pageHeight - margin * 2
+      while (heightLeft > 0) {
+        position = heightLeft - imgHeight + margin
+        pdf.addPage()
+        pdf.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight)
+        heightLeft -= pageHeight - margin * 2
+      }
+      const fileName = `${billNumberOf(bill)}.pdf`
+      pdf.save(fileName)
+      toast('Invoice downloaded.', 'success')
+    } catch (err) {
+      toast(err?.message ?? 'Could not download the invoice.', 'error')
+    } finally {
+      setDownloading(false)
+    }
+  }
 
   if (!bill) return null
 
@@ -529,11 +574,11 @@ function PrintOverlay({ bill, onClose }) {
               variant="light"
               size="sm"
               icon={Download}
-              onClick={() =>
-                toast('PDF export is coming soon — use Print → Save as PDF for now.', 'info')
-              }
+              loading={downloading}
+              disabled={downloading}
+              onClick={handleDownload}
             >
-              Download
+              {downloading ? 'Preparing…' : 'Download'}
             </Button>
             <Button variant="primary" size="sm" icon={Printer} onClick={() => window.print()}>
               Print

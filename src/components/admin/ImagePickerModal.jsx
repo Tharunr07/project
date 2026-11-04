@@ -11,6 +11,15 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { imageKeys, img } from '../../data/images'
 import { deleteImageByPath, listFolderImages, uploadImage, validateImageFile } from '../../firebase/storage'
+import { supabase } from '../../supabase/client'
+import {
+  deleteSupabaseImage,
+  listSupabaseImages,
+  SUPABASE_FOLDERS,
+  SUPABASE_PATH_PREFIX,
+  uploadSupabaseImage,
+  validateSupabaseImageFile,
+} from '../../supabase/storage'
 import Button from '../ui/Button'
 import FormInput from '../ui/FormInput'
 import Modal from '../ui/Modal'
@@ -67,7 +76,15 @@ export default function ImagePickerModal({
   const refreshLibrary = useCallback(async () => {
     setLoadingUploads(true)
     try {
-      setUploads(await listFolderImages(folder, entityId))
+      if (SUPABASE_FOLDERS[folder]) {
+        const bucket = SUPABASE_FOLDERS[folder]
+        const pathPrefix = SUPABASE_PATH_PREFIX[folder]
+        const entity = entityId ? String(entityId).replace(/[^a-zA-Z0-9._-]/g, '-') : 'uploads'
+        const prefix = pathPrefix ? `${pathPrefix}/${entity}` : entity
+        setUploads(await listSupabaseImages(bucket, prefix))
+      } else {
+        setUploads(await listFolderImages(folder, entityId))
+      }
     } catch {
       setUploads([]) // empty/unavailable folder — registry images still usable
     } finally {
@@ -108,7 +125,8 @@ export default function ImagePickerModal({
       return
     }
     try {
-      validateImageFile(next)
+      if (SUPABASE_FOLDERS[folder]) validateSupabaseImageFile(next)
+      else validateImageFile(next)
       setFile(next)
       setPreviewUrl(URL.createObjectURL(next))
     } catch (caught) {
@@ -123,13 +141,24 @@ export default function ImagePickerModal({
     setUploading(true)
     setError(null)
     try {
-      const { url: downloadUrl, storagePath } = await uploadImage({
-        file,
-        folder,
-        entityId,
-        onProgress: setProgress,
-      })
-      commit(downloadUrl, { storagePath })
+      let result
+      if (SUPABASE_FOLDERS[folder]) {
+        if (!supabase) throw new Error('Supabase is not configured.')
+        const { data: sess } = await supabase.auth.getSession()
+        if (!sess?.session) {
+          throw new Error('Supabase session not established. Create a matching Supabase user and re-login to the admin panel.')
+        }
+        result = await uploadSupabaseImage({
+          file,
+          bucket: SUPABASE_FOLDERS[folder],
+          entityId,
+          pathPrefix: SUPABASE_PATH_PREFIX[folder] ?? null,
+          onProgress: setProgress,
+        })
+      } else {
+        result = await uploadImage({ file, folder, entityId, onProgress: setProgress })
+      }
+      commit(result.url, { storagePath: result.storagePath, storageBucket: result.bucket ?? SUPABASE_FOLDERS[folder] })
     } catch (caught) {
       setError(caught.message)
     } finally {
@@ -139,7 +168,11 @@ export default function ImagePickerModal({
 
   const removeUpload = async (item) => {
     try {
-      await deleteImageByPath(item.storagePath)
+      if (SUPABASE_FOLDERS[folder]) {
+        await deleteSupabaseImage(SUPABASE_FOLDERS[folder], item.storagePath)
+      } else {
+        await deleteImageByPath(item.storagePath)
+      }
       setUploads((current) => current.filter((entry) => entry.storagePath !== item.storagePath))
     } catch (caught) {
       setError(caught.message ?? 'Could not delete that image.')
@@ -147,7 +180,7 @@ export default function ImagePickerModal({
   }
 
   return (
-    <Modal open={open} onClose={onClose} size="xl" title={title} description="Upload a photo to Firebase Storage, pick a previously uploaded image, or paste any image URL.">
+    <Modal open={open} onClose={onClose} size="xl" title={title} description={SUPABASE_FOLDERS[folder] ? 'Upload a photo to Supabase Storage, pick a previously uploaded image, or paste any image URL.' : 'Upload a photo to Firebase Storage, pick a previously uploaded image, or paste any image URL.'}>
       {/* Tabs */}
       <div className="flex flex-wrap gap-1.5 rounded-2xl bg-sand-100 p-1.5">
         {TABS.map(({ id, label, icon: Icon }) => (
@@ -195,12 +228,12 @@ export default function ImagePickerModal({
               Drop an image here, or click to browse
             </span>
             <span className="text-xs font-medium text-navy-400">
-              JPG · PNG · WEBP — up to 5 MB · stored in <code>{entityId ? `${folder}/${entityId}/` : `${folder}/`}</code>
+              {SUPABASE_FOLDERS[folder] ? 'JPG · PNG · WEBP · HEIC — up to 10 MB' : 'JPG · PNG · WEBP — up to 5 MB'} · stored in <code>{entityId ? `${folder}/${entityId}/` : `${folder}/`}</code>
             </span>
             <input
               id="picker-file"
               type="file"
-              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+              accept={SUPABASE_FOLDERS[folder] ? '.jpg,.jpeg,.png,.webp,.heic,.heif,image/jpeg,image/png,image/webp,image/heic,image/heif' : '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp'}
               className="sr-only"
               disabled={uploading}
               onChange={(event) => pickFile(event.target.files?.[0])}
@@ -272,7 +305,12 @@ export default function ImagePickerModal({
                     <div key={item.storagePath} className="group relative">
                       <button
                         type="button"
-                        onClick={() => commit(item.url, { storagePath: item.storagePath })}
+                        onClick={() =>
+                          commit(item.url, {
+                            storagePath: item.storagePath,
+                            storageBucket: SUPABASE_FOLDERS[folder] ?? undefined,
+                          })
+                        }
                         title={item.name}
                         className="block w-full cursor-pointer overflow-hidden rounded-2xl ring-1 ring-sand-200 transition-all hover:-translate-y-0.5 hover:ring-2 hover:ring-crimson-500"
                       >
