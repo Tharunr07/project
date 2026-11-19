@@ -1,215 +1,229 @@
 import { company } from '../../data/company'
 import { deriveBillTotals } from '../../data/bills'
-import { LogoMark } from '../ui/Logo'
-import { formatCurrency, formatDate } from '../../utils/format'
+import { formatCurrency, formatDate, amountInWords } from '../../utils/format'
 
-/**
- * Printable A4-style invoice sheet. Pure presentation — every rupee comes from
- * deriveBillTotals(bill), and pricePerPerson was snapshotted onto the bill at
- * issue time so old bills never drift when package prices change later.
- */
+function displayOrNil(value) {
+  if (value == null) return 'Nil'
+  const trimmed = String(value).trim()
+  return trimmed === '' ? 'Nil' : trimmed
+}
+
 export default function BillPreview({ bill }) {
   const totals = deriveBillTotals(bill)
+  const CGST_RATE = 9
+  const SGST_RATE = 9
+  const taxableTotal = totals.subtotal + totals.extras
+  const cgstAmount = Math.round(taxableTotal * CGST_RATE / 100)
+  const sgstAmount = Math.round(taxableTotal * SGST_RATE / 100)
+  const totalGst = cgstAmount + sgstAmount
+  const grandTotal = taxableTotal - totals.discount + totalGst
+  const balanceDue = grandTotal - totals.advancePaid
 
-  const meta = [
-    ['Destination', bill.destination],
-    ['Package', bill.packageName],
-    ['Travel date', formatDate(bill.travelDate, { long: true })],
-    ['Trip duration', `${bill.days} day${bill.days === 1 ? '' : 's'}`],
-    ['Travellers', `${bill.travellers} pax`],
-    ['Group type', bill.groupType],
+  const lineItems = [
+    {
+      sno: 1,
+      description: `${bill.packageName} — ${bill.destination}\nTravel: ${formatDate(bill.travelDate, { long: true })} · ${bill.days} day${bill.days === 1 ? '' : 's'}`,
+      persons: Number(bill.travellers) || 0,
+      pricePerPerson: Number(bill.pricePerPerson) || 0,
+      taxable: totals.subtotal,
+    },
+    ...(bill.extraCharges || []).map((charge, idx) => {
+      const amt = Number(charge.amount) || 0
+      return {
+        sno: idx + 2,
+        description: `${charge.label}\nAdd-on`,
+        persons: 1,
+        pricePerPerson: amt,
+        taxable: amt,
+      }
+    }),
   ]
 
   return (
-    <article className="print-sheet mx-auto w-full max-w-3xl bg-white p-8 text-navy-900 sm:p-10">
-      {/* Letterhead */}
-      <header className="flex flex-wrap items-start justify-between gap-6 border-b-2 border-navy-900 pb-6">
-        <div className="flex items-center gap-3">
-          <LogoMark size={46} />
-          <div>
-            <p className="font-display text-xl font-extrabold tracking-tight">
-              Avengers<span className="text-crimson-600"> Holidays</span>
-            </p>
-            <p className="mt-0.5 text-[0.5625rem] font-bold tracking-[0.22em] text-navy-400 uppercase">
-              South India Specialists
-            </p>
-            <p className="mt-2 text-xs leading-relaxed text-navy-500">
-              {company.address.line1}, {company.address.line2},<br />
-              {company.address.city} – {company.address.pincode} · {company.phonePrimary}
-            </p>
-            <p className="mt-1 text-xs text-navy-500">
-              GSTIN {company.gstin} · Reg. {company.registration}
-            </p>
-          </div>
-        </div>
-
-        <div className="text-right">
-          <h1 className="font-display text-2xl font-extrabold tracking-tight uppercase">Invoice</h1>
-          <p className="mt-1 font-mono text-sm font-bold">{bill.id}</p>
-          <p className="mt-1 text-xs text-navy-500">Issued {formatDate(bill.date, { long: true })}</p>
-        </div>
-      </header>
-
-      {/* Parties */}
-      <section className="grid gap-6 border-b border-sand-200 py-6 sm:grid-cols-2">
-        <div>
-          <p className="text-[0.625rem] font-bold tracking-[0.16em] text-navy-400 uppercase">
-            Billed to
-          </p>
-          <p className="mt-2 font-display text-base font-extrabold">{bill.customerName}</p>
-          {bill.customerAddress && (
-            <p className="mt-1 max-w-xs text-xs leading-relaxed text-navy-500">{bill.customerAddress}</p>
-          )}
-          <p className="mt-1 text-xs text-navy-500">
-            {[bill.customerPhone, bill.customerEmail].filter(Boolean).join(' · ')}
-          </p>
-          {bill.customerGstin && (
-            <p className="mt-1 text-xs font-semibold text-navy-600">GSTIN {bill.customerGstin}</p>
-          )}
-        </div>
-
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 self-start sm:border-l sm:border-sand-200 sm:pl-6">
-          {meta.map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-[0.5625rem] font-bold tracking-[0.14em] text-navy-400 uppercase">
-                {label}
-              </dt>
-              <dd className="mt-0.5 truncate text-xs font-bold" title={value}>
-                {value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      {/* Charges */}
-      <table className="mt-6 w-full border-collapse text-sm">
-        <thead>
-          <tr className="border-b-2 border-navy-900 text-left">
-            <th className="pb-2 text-[0.625rem] font-bold tracking-[0.14em] text-navy-400 uppercase">
-              Description
-            </th>
-            <th className="pb-2 text-right text-[0.625rem] font-bold tracking-[0.14em] text-navy-400 uppercase">
-              Amount
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-sand-100">
-          <tr>
-            <td className="py-3">
-              <p className="font-semibold">
-                {bill.packageName} — {bill.destination}
+    <article className="print-sheet mx-auto w-full max-w-4xl bg-white p-3 text-black" style={{ fontFamily: 'Arial' }}>
+      <div className="border border-black">
+        {/* Header — company info left ~70%, invoice meta right ~30% */}
+        <header className="w-full box-border">
+          <div className="grid grid-cols-[70%_30%]">
+            <div className="border-r border-black p-5">
+              <img src="/billlogo.png" alt="Avengers Holidays logo" className="h-16 w-auto object-contain object-left" />
+              <p className="mt-1 text-[0.5625rem] font-bold tracking-[0.22em] text-black uppercase">South India Specialists</p>
+              <p className="mt-3 text-xs leading-relaxed text-black">
+                {company.address.line1}, {company.address.line2},<br />
+                {company.address.city} – {company.address.pincode} · {company.phonePrimary}
               </p>
-              <p className="mt-0.5 text-xs text-navy-500 tabular-nums">
-                {bill.travellers} travellers × {formatCurrency(bill.pricePerPerson)} per person
-                {' '}· {bill.days} days
-              </p>
-            </td>
-            <td className="py-3 text-right font-semibold tabular-nums">
-              {formatCurrency(totals.subtotal)}
-            </td>
-          </tr>
-
-          {(bill.extraCharges ?? []).map((charge) => (
-            <tr key={charge.label}>
-              <td className="py-3">
-                <p className="font-medium">{charge.label}</p>
-                <p className="mt-0.5 text-xs text-navy-400 uppercase">Add-on</p>
-              </td>
-              <td className="py-3 text-right font-semibold tabular-nums">
-                {formatCurrency(charge.amount)}
-              </td>
-            </tr>
-          ))}
-
-          {totals.discount > 0 && (
-            <tr>
-              <td className="py-3 font-medium text-emerald-700">Discount applied</td>
-              <td className="py-3 text-right font-semibold text-emerald-700 tabular-nums">
-                − {formatCurrency(totals.discount)}
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-
-      {/* Totals */}
-      <div className="mt-6 flex justify-end">
-        <dl className="w-full max-w-sm space-y-2 text-sm">
-          <div className="flex justify-between">
-            <dt className="text-navy-500">Subtotal</dt>
-            <dd className="font-semibold tabular-nums">{formatCurrency(totals.subtotal)}</dd>
-          </div>
-          {totals.extras > 0 && (
-            <div className="flex justify-between">
-              <dt className="text-navy-500">Add-ons</dt>
-              <dd className="font-semibold tabular-nums">{formatCurrency(totals.extras)}</dd>
+              <p className="mt-1.5 text-xs text-black">GST NO: {company.gstin}</p>
+              <p className="mt-1.5 text-xs break-all text-black">Email ID: {company.emailGeneral}</p>
             </div>
-          )}
-          {totals.discount > 0 && (
-            <div className="flex justify-between">
-              <dt className="text-navy-500">Discount</dt>
-              <dd className="font-semibold text-emerald-700 tabular-nums">
-                − {formatCurrency(totals.discount)}
-              </dd>
+            <div className="flex h-full flex-col text-right">
+              <h1 className="border-b border-black px-5 py-3 text-2xl font-extrabold tracking-tight uppercase">Invoice</h1>
+              <div className="flex-1">
+                <table className="m-0 h-full w-full table-fixed border-collapse text-xs">
+                  <tbody className="h-full">
+                    <tr className="h-1/3">
+                      <td className="w-[45%] border-b border-r border-black px-2 py-1.5 text-right align-middle font-bold text-black uppercase">Invoice No.</td>
+                      <td className="border-b border-black px-2 py-1.5 text-right align-middle font-bold break-all text-black">{bill.id}</td>
+                    </tr>
+                    <tr className="h-1/3">
+                      <td className="w-[45%] border-b border-r border-black px-2 py-1.5 text-right align-middle font-bold text-black uppercase">Invoice Date</td>
+                      <td className="border-b border-black px-2 py-1.5 text-right align-middle font-bold text-black">{formatDate(bill.date, { long: true })}</td>
+                    </tr>
+                    <tr className="h-1/3">
+                      <td className="w-[45%] border-r border-black px-2 py-1.5 text-right align-middle font-bold text-black uppercase">Work Order / Ref</td>
+                      <td className="px-2 py-1.5 text-right align-middle font-bold break-all text-black">{bill.tripId || '—'}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
-          )}
-          <div className="flex justify-between border-t-2 border-navy-900 pt-2.5">
-            <dt className="font-display font-extrabold">Grand total</dt>
-            <dd className="font-display text-lg font-extrabold tabular-nums">
-              {formatCurrency(totals.grandTotal)}
-            </dd>
           </div>
-          <div className="flex justify-between">
-            <dt className="text-navy-500">Advance received ({bill.paymentMode})</dt>
-            <dd className="font-semibold tabular-nums">{formatCurrency(totals.advancePaid)}</dd>
-          </div>
-          <div
-            className={`flex justify-between rounded-xl px-3.5 py-2.5 ${
-              totals.balanceDue <= 0 ? 'bg-emerald-50 text-emerald-800' : 'bg-gold-100 text-gold-700'
-            }`}
-          >
-            <dt className="font-bold">{totals.balanceDue <= 0 ? 'Balance settled' : 'Balance due'}</dt>
-            <dd className="font-extrabold tabular-nums">
-              {formatCurrency(Math.max(totals.balanceDue, 0))}
-            </dd>
-          </div>
-        </dl>
-      </div>
+        </header>
 
-      {/* Payment + notes */}
-      {(bill.paymentRef || bill.notes) && (
-        <section className="mt-7 grid gap-5 border-t border-sand-200 pt-5 sm:grid-cols-2">
-          {bill.paymentRef && (
-            <div>
-              <p className="text-[0.625rem] font-bold tracking-[0.16em] text-navy-400 uppercase">
-                Payment details
-              </p>
-              <p className="mt-1.5 text-sm font-semibold">{bill.paymentMode}</p>
-              <p className="mt-0.5 font-mono text-xs text-navy-500">{bill.paymentRef}</p>
-            </div>
-          )}
-          {bill.notes && (
-            <div>
-              <p className="text-[0.625rem] font-bold tracking-[0.16em] text-navy-400 uppercase">
-                Notes
-              </p>
-              <p className="mt-1.5 text-xs leading-relaxed text-navy-600">{bill.notes}</p>
-            </div>
-          )}
+        {/* Billed To */}
+        <section className="w-full box-border border-t border-black p-5">
+          <p className="text-[0.625rem] font-bold tracking-[0.16em] text-black uppercase">Billed To</p>
+          <p className="mt-2.5 text-base font-extrabold break-words text-black">{bill.customerName}</p>
+          <p className="mt-1.5 max-w-md text-xs leading-relaxed break-words text-black">Address: {displayOrNil(bill.customerAddress)}</p>
+          <p className="mt-1.5 text-xs text-black">Contact: {displayOrNil(bill.customerPhone)}</p>
+          <p className="mt-1.5 text-xs text-black">GST NO: {displayOrNil(bill.customerGstin)}</p>
+          <p className="mt-1.5 text-xs break-all text-black">Email ID: {displayOrNil(bill.customerEmail)}</p>
         </section>
-      )}
 
-      <footer className="mt-8 border-t border-sand-200 pt-5 text-center">
-        <p className="font-display text-sm font-bold">Thank you for travelling with us!</p>
-        <p className="mt-1.5 text-[0.6875rem] leading-relaxed text-navy-400">
-          This is a computer-generated invoice · {company.legalName} · {company.emailGeneral} ·{' '}
-          {company.phoneSecondary}
-          <br />
-          Prices on this bill were agreed at the time of booking and are independent of any later
-          revisions to our published packages.
-        </p>
-      </footer>
+        {/* Line items */}
+        <section className="w-full border-t border-black">
+          <table className="w-full table-fixed border-collapse text-xs">
+            <colgroup>
+              <col className="w-[8%]" />
+              <col className="w-[44%]" />
+              <col className="w-[14%]" />
+              <col className="w-[17%]" />
+              <col className="w-[17%]" />
+            </colgroup>
+            <thead>
+              <tr className="bg-sand-100">
+                <th className="border-b border-r border-black px-2 py-2.5 text-center font-bold uppercase">S.No</th>
+                <th className="border-b border-r border-black px-3 py-2.5 text-left font-bold uppercase">Description</th>
+                <th className="border-b border-r border-black px-2 py-2.5 text-center font-bold uppercase">No of persons</th>
+                <th className="border-b border-r border-black px-2 py-2.5 text-right font-bold uppercase">Price per person</th>
+                <th className="border-b border-black px-3 py-2.5 text-right font-bold uppercase">Basic Value</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lineItems.map((item, idx) => (
+                <tr key={item.sno} className={idx < lineItems.length - 1 ? 'border-b border-black' : ''}>
+                  <td className="border-r border-black px-2 py-2.5 text-center align-top">{item.sno}</td>
+                  <td className="border-r border-black px-3 py-2.5 align-top whitespace-pre-line break-words">{item.description}</td>
+                  <td className="border-r border-black px-2 py-2.5 text-center align-top tabular-nums">{item.persons}</td>
+                  <td className="border-r border-black px-2 py-2.5 text-right align-top tabular-nums">{formatCurrency(item.pricePerPerson)}</td>
+                  <td className="px-3 py-2.5 text-right align-top tabular-nums">{formatCurrency(item.taxable)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        {/* Trip Details + Calculations */}
+        <section className="grid w-full grid-cols-2 items-stretch border-t border-black bg-white">
+          <div className="flex h-full min-h-0 flex-col border-r border-black bg-white p-3">
+            <p className="text-[0.625rem] font-bold uppercase tracking-[0.14em] text-black">Trip Details</p>
+            <dl className="mt-1.5 grid min-h-0 flex-1 grid-cols-2 grid-rows-[repeat(3,1fr)] gap-x-4 text-black">
+              {[
+                [
+                  { label: 'Destination', value: bill.destination },
+                  { label: 'Package', value: bill.packageName },
+                ],
+                [
+                  { label: 'Travel Date', value: formatDate(bill.travelDate, { long: true }) },
+                  { label: 'Duration', value: `${bill.days} day${bill.days === 1 ? '' : 's'}` },
+                ],
+                [
+                  { label: 'Travellers', value: `${bill.travellers} pax` },
+                  { label: 'Group Type', value: bill.groupType },
+                ],
+              ].flatMap((row, rowIndex) =>
+                row.map((item) => (
+                  <div key={`${rowIndex}-${item.label}`} className="flex min-h-0 min-w-0 flex-col justify-center break-words">
+                    <dt className="text-[0.625rem] font-normal uppercase tracking-wide text-black">{item.label}</dt>
+                    <dd className="mt-0.5 text-xs font-bold leading-snug text-black">{item.value}</dd>
+                  </div>
+                ))
+              )}
+            </dl>
+          </div>
+          <div className="bg-white p-3">
+            <dl className="space-y-1 text-xs text-black">
+              <div className="flex items-baseline justify-between gap-3"><dt className="font-medium">BASIC VALUE</dt><dd className="shrink-0 text-right font-semibold tabular-nums">{formatCurrency(totals.subtotal)}</dd></div>
+              <div className="flex items-baseline justify-between gap-3"><dt className="font-medium">CGST @ 9%</dt><dd className="shrink-0 text-right font-semibold tabular-nums">{formatCurrency(cgstAmount)}</dd></div>
+              <div className="flex items-baseline justify-between gap-3"><dt className="font-medium">SGST @ 9%</dt><dd className="shrink-0 text-right font-semibold tabular-nums">{formatCurrency(sgstAmount)}</dd></div>
+              <div className="flex items-baseline justify-between gap-3"><dt className="font-medium">Total GST @ 18%</dt><dd className="shrink-0 text-right font-semibold tabular-nums">{formatCurrency(totalGst)}</dd></div>
+              {totals.discount > 0 && (
+                <div className="flex items-baseline justify-between gap-3"><dt className="font-medium">Discount</dt><dd className="shrink-0 text-right font-semibold tabular-nums text-black">− {formatCurrency(totals.discount)}</dd></div>
+              )}
+              <div className="flex items-baseline justify-between gap-3 border-t border-black pt-1.5 font-bold">
+                <dt>Grand Total</dt><dd className="shrink-0 text-right tabular-nums">{formatCurrency(grandTotal)}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3"><dt className="font-medium">Advance Received ({bill.paymentMode})</dt><dd className="shrink-0 text-right font-semibold tabular-nums">{formatCurrency(totals.advancePaid)}</dd></div>
+              <div className="flex items-baseline justify-between gap-3 border-t border-black pt-1.5 font-bold">
+                <dt>{balanceDue <= 0 ? 'Balance Settled' : 'Balance Due'}</dt>
+                <dd className="shrink-0 text-right tabular-nums">{formatCurrency(Math.max(balanceDue, 0))}</dd>
+              </div>
+            </dl>
+            <p className="mt-1.5 text-[0.5625rem] font-medium leading-snug text-black">{amountInWords(grandTotal)}</p>
+          </div>
+        </section>
+
+        {/* Bank Details + Signature */}
+        <section className="grid w-full grid-cols-2 border-t border-black">
+          <div className="border-r border-black p-3">
+            <p className="text-[0.625rem] font-bold tracking-[0.16em] text-black uppercase">Bank Details</p>
+            <dl className="mt-2 grid grid-cols-[max-content_min-content_1fr] gap-x-2 gap-y-1 text-xs font-normal text-black">
+              <dt>Account Name</dt>
+              <span aria-hidden="true">:</span>
+              <dd className="min-w-0 break-words">{company.bank.accountHolder}</dd>
+
+              <dt>Account Number</dt>
+              <span aria-hidden="true">:</span>
+              <dd className="min-w-0 break-all">{company.bank.accountNumber}</dd>
+
+              <dt>Account Type</dt>
+              <span aria-hidden="true">:</span>
+              <dd className="min-w-0">{company.bank.accountType}</dd>
+
+              <dt>IFSC Code</dt>
+              <span aria-hidden="true">:</span>
+              <dd className="min-w-0 break-all">{company.bank.ifsc}</dd>
+
+              <dt>Branch</dt>
+              <span aria-hidden="true">:</span>
+              <dd className="min-w-0 break-words">{company.bank.branch}</dd>
+            </dl>
+          </div>
+          <div className="flex flex-col p-3 text-right text-black">
+            <p className="text-sm font-bold">For AVENGERS HOLIDAYS</p>
+            <div className="h-24" aria-hidden="true" />
+            <div className="ml-auto w-44 border-t border-black" />
+            <p className="mt-1 text-xs font-normal">Authorized Signature</p>
+          </div>
+        </section>
+
+        {/* Payment + notes */}
+        {(bill.paymentRef || bill.notes) && (
+          <section className="border-t border-black p-3 text-xs">
+            {bill.paymentRef && (
+              <p className="break-words"><span className="font-bold text-black uppercase">Payment: </span>{bill.paymentMode} · {bill.paymentRef}</p>
+            )}
+            {bill.notes && (
+              <p className="mt-1 break-words"><span className="font-bold text-black uppercase">Notes: </span>{bill.notes}</p>
+            )}
+          </section>
+        )}
+
+        <footer className="border-t border-black px-5 py-2 text-center text-[0.625rem] text-black">
+          <p className="text-xs font-bold text-black">Thank you for choosing Avengers Holidays!</p>
+          <p className="mt-0.5">{company.legalName} · {company.emailGeneral} · {company.phoneSecondary}</p>
+          <p className="mt-0.5">This is a computer-generated invoice. Prices agreed at booking are independent of later package revisions.</p>
+        </footer>
+      </div>
     </article>
   )
 }

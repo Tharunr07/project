@@ -247,6 +247,80 @@
   }
 }
 
+/* Invoice: Arial only, no fallbacks; consistent 1px solid black borders */
+.print-sheet {
+  --invoice-border-width: 1px;
+  --invoice-border-color: #000000;
+  --invoice-border-style: solid;
+  box-sizing: border-box;
+}
+
+.print-sheet,
+.print-sheet * {
+  font-family: Arial !important;
+}
+
+.print-sheet *,
+.print-sheet *::before,
+.print-sheet *::after {
+  box-sizing: border-box;
+  border-color: var(--invoice-border-color) !important;
+}
+
+.print-sheet table {
+  border-collapse: collapse !important;
+  border-spacing: 0 !important;
+}
+
+.print-sheet .border,
+.print-sheet .border-t,
+.print-sheet .border-r,
+.print-sheet .border-b,
+.print-sheet .border-l,
+.print-sheet .border-x,
+.print-sheet .border-y {
+  border-style: var(--invoice-border-style) !important;
+  border-color: var(--invoice-border-color) !important;
+}
+
+.print-sheet .border {
+  border-width: var(--invoice-border-width) !important;
+}
+
+.print-sheet .border-t {
+  border-top-width: var(--invoice-border-width) !important;
+}
+
+.print-sheet .border-r {
+  border-right-width: var(--invoice-border-width) !important;
+}
+
+.print-sheet .border-b {
+  border-bottom-width: var(--invoice-border-width) !important;
+}
+
+.print-sheet .border-l {
+  border-left-width: var(--invoice-border-width) !important;
+}
+
+.print-sheet .border-x {
+  border-left-width: var(--invoice-border-width) !important;
+  border-right-width: var(--invoice-border-width) !important;
+}
+
+.print-sheet .border-y {
+  border-top-width: var(--invoice-border-width) !important;
+  border-bottom-width: var(--invoice-border-width) !important;
+}
+
+.print-sheet .border-0,
+.print-sheet .border-t-0,
+.print-sheet .border-r-0,
+.print-sheet .border-b-0,
+.print-sheet .border-l-0 {
+  border-width: 0 !important;
+}
+
 /* ==========================================================================
    Utilities
    ========================================================================== */
@@ -2256,11 +2330,80 @@ html.topbar-hidden #main {
   }
 
   .print-sheet {
+    --invoice-border-width: 1px;
+    --invoice-border-color: #000000;
+    --invoice-border-style: solid;
+    --invoice-border: 1px solid #000000;
     box-shadow: none !important;
-    border: none !important;
     margin: 0 !important;
     padding: 0 !important;
     max-width: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    outline: none !important;
+  }
+
+  .print-sheet,
+  .print-sheet * {
+    font-family: Arial !important;
+  }
+
+  .print-sheet *,
+  .print-sheet *::before,
+  .print-sheet *::after {
+    box-sizing: border-box !important;
+  }
+
+  .print-sheet table {
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
+  }
+
+  .print-sheet [class*="border"],
+  .print-sheet [class*="border"]::before,
+  .print-sheet [class*="border"]::after {
+    border-color: var(--invoice-border-color) !important;
+    border-style: var(--invoice-border-style) !important;
+  }
+
+  .print-sheet .border,
+  .print-sheet .border-2,
+  .print-sheet .border-4,
+  .print-sheet .border-8 {
+    border-width: var(--invoice-border-width) !important;
+  }
+  .print-sheet .border-t,
+  .print-sheet .border-t-2,
+  .print-sheet .border-t-4,
+  .print-sheet .border-t-8 {
+    border-top-width: var(--invoice-border-width) !important;
+  }
+  .print-sheet .border-r,
+  .print-sheet .border-r-2,
+  .print-sheet .border-r-4,
+  .print-sheet .border-r-8 {
+    border-right-width: var(--invoice-border-width) !important;
+  }
+  .print-sheet .border-b,
+  .print-sheet .border-b-2,
+  .print-sheet .border-b-4,
+  .print-sheet .border-b-8 {
+    border-bottom-width: var(--invoice-border-width) !important;
+  }
+  .print-sheet .border-l,
+  .print-sheet .border-l-2,
+  .print-sheet .border-l-4,
+  .print-sheet .border-l-8 {
+    border-left-width: var(--invoice-border-width) !important;
+  }
+  .print-sheet .border-0 { border-width: 0 !important; }
+  .print-sheet .border-t-0 { border-top-width: 0 !important; }
+  .print-sheet .border-r-0 { border-right-width: 0 !important; }
+  .print-sheet .border-b-0 { border-bottom-width: 0 !important; }
+  .print-sheet .border-l-0 { border-left-width: 0 !important; }
+
+  .print-sheet tr {
+    break-inside: avoid;
   }
 
   /*
@@ -2280,6 +2423,7 @@ html.topbar-hidden #main {
   }
 
   @page {
-    margin: 14mm;
+    size: A4;
+    margin: 10mm;
   }
 }

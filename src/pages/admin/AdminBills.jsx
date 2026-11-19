@@ -531,19 +531,23 @@ function PrintOverlay({ bill, onClose }) {
       const pdf = new jsPDF('p', 'mm', 'a4')
       const pageWidth = pdf.internal.pageSize.getWidth()
       const pageHeight = pdf.internal.pageSize.getHeight()
-      const margin = 10
+      const margin = 12
       const usableWidth = pageWidth - margin * 2
-      const imgWidth = usableWidth
-      const imgHeight = (canvas.height * imgWidth) / canvas.width
-      let heightLeft = imgHeight
-      let position = margin
-      pdf.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight)
-      heightLeft -= pageHeight - margin * 2
-      while (heightLeft > 0) {
-        position = heightLeft - imgHeight + margin
+      const usableHeight = pageHeight - margin * 2
+      let imgWidth = usableWidth
+      let imgHeight = (canvas.height * imgWidth) / canvas.width
+      if (imgHeight > usableHeight && imgHeight <= usableHeight * 1.05) {
+        imgHeight = usableHeight
+        imgWidth = (canvas.width * imgHeight) / canvas.height
+      }
+      const xOffset = margin + (usableWidth - imgWidth) / 2
+      pdf.addImage(imgData, 'PNG', xOffset, margin, imgWidth, imgHeight)
+      let heightLeft = imgHeight - usableHeight
+      while (heightLeft > 2) {
+        const position = margin - (imgHeight - heightLeft)
         pdf.addPage()
-        pdf.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight)
-        heightLeft -= pageHeight - margin * 2
+        pdf.addImage(imgData, 'PNG', xOffset, position, imgWidth, imgHeight)
+        heightLeft -= usableHeight
       }
       const fileName = `${billNumberOf(bill)}.pdf`
       pdf.save(fileName)

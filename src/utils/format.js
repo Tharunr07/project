@@ -105,3 +105,34 @@ export function truncate(text = '', max = 140) {
   if (text.length <= max) return text
   return `${text.slice(0, text.lastIndexOf(' ', max))}…`
 }
+
+/** Indian Rupee amount in words, e.g. 852786 → "Rupees Eight Lakh Fifty Two Thousand Seven Hundred Eighty Six Only". */
+export function amountInWords(value) {
+  const n = Math.round(Number(value) || 0)
+  if (n === 0) return 'Rupees Zero Only'
+  const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen']
+  const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety']
+  function twoDigit(num) {
+    if (num < 20) return ones[num]
+    return `${tens[Math.floor(num / 10)]}${num % 10 ? ' ' + ones[num % 10] : ''}`
+  }
+  function threeDigit(num) {
+    if (num === 0) return ''
+    if (num < 100) return twoDigit(num)
+    return `${ones[Math.floor(num / 100)]} Hundred${num % 100 ? ' ' + twoDigit(num % 100) : ''}`
+  }
+  let num = n
+  const crores = Math.floor(num / 10000000)
+  num %= 10000000
+  const lakhs = Math.floor(num / 100000)
+  num %= 100000
+  const thousands = Math.floor(num / 1000)
+  num %= 1000
+  const hundreds = num
+  const parts = []
+  if (crores) parts.push(`${twoDigit(crores)} Crore`)
+  if (lakhs) parts.push(`${twoDigit(lakhs)} Lakh`)
+  if (thousands) parts.push(`${twoDigit(thousands)} Thousand`)
+  if (hundreds) parts.push(threeDigit(hundreds))
+  return `Rupees ${parts.join(' ')} Only`
+}

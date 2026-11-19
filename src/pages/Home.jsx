@@ -12,12 +12,11 @@ import MostVisitedDestinations from '../components/sections/MostVisitedDestinati
 import TrustStrip from '../components/sections/TrustStrip'
 import Button from '../components/ui/Button'
 import SectionTitle from '../components/ui/SectionTitle'
+import SmartImage from '../components/ui/SmartImage'
 import { company } from '../data/company'
 import { usePublishedReviews } from '../firebase/collections/reviews'
 import { usePublishedPackages } from '../firebase/collections/packages'
-import { Flame, Mountain, Ship, Sunrise, TrainFront, TreePalm } from 'lucide-react'
-import SmartImage from '../components/ui/SmartImage'
-import { img } from '../data/images'
+import { usePublishedGallery } from '../firebase/collections/gallery'
 import { useReveal } from '../hooks'
 
 const STAT_ICONS = {
@@ -27,54 +26,8 @@ const STAT_ICONS = {
   trips: Route,
 }
 
-const HIGHLIGHTS = [
-  {
-    icon: TrainFront,
-    title: 'Nilgiri toy train',
-    note: 'UNESCO-listed mountain railway between Ooty and Coonoor.',
-    image: img.hillRailway,
-    span: '',
-  },
-  {
-    icon: Ship,
-    title: 'Backwater houseboats',
-    note: 'Overnight on the Alleppey canals.',
-    image: img.keralaBoat,
-    span: '',
-  },
-  {
-    icon: Mountain,
-    title: 'Tea-estate walks',
-    note: 'Munnar and Coonoor plantation trails.',
-    image: img.teaEstate,
-    span: '',
-  },
-  {
-    icon: Sunrise,
-    title: 'Sunrise viewpoints',
-    note: 'Early slots before the crowds reach the ridge.',
-    image: img.sunriseHill,
-    span: '',
-  },
-  {
-    icon: Flame,
-    title: 'Group campfire nights',
-    note: 'Arranged on request at hill-station properties.',
-    image: img.campfire,
-    span: '',
-  },
-  {
-    icon: TreePalm,
-    title: 'Wildlife safaris',
-    note: 'Wayanad, Mudumalai and Periyar reserves.',
-    image: img.wildlife,
-    span: '',
-  },
-]
-
 function HighlightTile({ item, index }) {
   const ref = useReveal()
-  const Icon = item.icon
 
   return (
     <article
@@ -94,14 +47,10 @@ function HighlightTile({ item, index }) {
       />
 
       <div className="flex h-full flex-col justify-end p-5 sm:p-6">
-        <span
-          aria-hidden="true"
-          className="grid size-10 place-content-center rounded-xl bg-white/12 text-gold-300 ring-1 ring-inset ring-white/20 backdrop-blur-sm"
-        >
-          <Icon size={18} strokeWidth={2} />
-        </span>
         <h3 className="mt-4 font-display text-xl font-bold text-white">{item.title}</h3>
-        <p className="mt-1.5 text-sm leading-relaxed text-navy-200">{item.note}</p>
+        {item.note && (
+          <p className="mt-1.5 text-sm leading-relaxed text-navy-200">{item.note}</p>
+        )}
       </div>
     </article>
   )
@@ -109,9 +58,20 @@ function HighlightTile({ item, index }) {
 
 
 export default function Home() {
-  // Live Firestore data — published destinations, reviews and packages only.
+  // Live Firestore data — published destinations, reviews, packages, gallery.
   const { data: publishedReviews } = usePublishedReviews()
   const { data: publishedPackages } = usePublishedPackages()
+  const { data: publishedGallery } = usePublishedGallery()
+
+  const highlights = useMemo(
+    () =>
+      (publishedGallery ?? []).slice(0, 6).map((item) => ({
+        image: item.src,
+        title: item.title || 'Gallery highlight',
+        note: item.destination || item.category || '',
+      })),
+    [publishedGallery],
+  )
 
   const averageRating = useMemo(() => {
     if (!publishedReviews || publishedReviews.length === 0) return 0
@@ -127,10 +87,6 @@ export default function Home() {
 
   const featuredPackages = useMemo(
     () => (publishedPackages ?? []).filter((pkg) => pkg.featured).slice(0, 6),
-    [publishedPackages],
-  )
-  const popularPackages = useMemo(
-    () => (publishedPackages ?? []).filter((pkg) => pkg.popular).slice(0, 6),
     [publishedPackages],
   )
 
@@ -209,7 +165,7 @@ export default function Home() {
         <section className="shell py-16 sm:py-20 lg:py-24">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <SectionTitle
-              eyebrow="Featured packages"
+              eyebrow="Featured Packages"
               title="Hand-picked trips our travellers love most"
               lead="Every package includes stay, travel, listed meals and entry tickets. Prices are per person on twin sharing."
             />
@@ -226,33 +182,6 @@ export default function Home() {
         </section>
       )}
 
-      {/* ── 8. Packages ───────────────────────────────────────────────── */}
-      <section className="bg-sand-100 py-16 sm:py-20 lg:py-24">
-        <div className="shell">
-          <div className="flex flex-wrap items-end justify-between gap-6">
-            <SectionTitle
-              eyebrow="Popular packages"
-              title="Ready itineraries you can book today"
-              lead="Every package includes stay, travel, listed meals and entry tickets. Prices are per person on twin sharing."
-            />
-            <Button to="/packages" variant="outline" size="md">
-              View All Packages
-            </Button>
-          </div>
-
-          {popularPackages.length > 0 ? (
-            <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {popularPackages.map((pkg, index) => (
-                <PackageCard key={pkg.id} pkg={pkg} delay={index * 70} />
-              ))}
-            </div>
-          ) : (
-            <div className="mt-12 text-center">
-              <p className="text-sm text-navy-400">Packages will appear here once published.</p>
-            </div>
-          )}
-        </div>
-      </section>
 
       {/* ── 9. Trip Highlights / Adventure Holidays ────────────────────── */}
       <section className="shell py-16 sm:py-20 lg:py-24">
@@ -262,11 +191,15 @@ export default function Home() {
           lead="A quick look at what sits inside our itineraries — the experiences we build the driving schedule around."
         />
 
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {HIGHLIGHTS.map((item, index) => (
-            <HighlightTile key={item.title} item={item} index={index} />
-          ))}
-        </div>
+        {highlights.length > 0 ? (
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {highlights.map((item, index) => (
+              <HighlightTile key={`${item.image}-${index}`} item={item} index={index} />
+            ))}
+          </div>
+        ) : (
+          <p className="mt-4 text-sm text-navy-400">Photos will appear here once uploaded to the gallery.</p>
+        )}
       </section>
 
       {/* ── 10. Final CTA ─────────────────────────────────────────────── */}

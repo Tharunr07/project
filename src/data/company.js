@@ -44,6 +44,15 @@ export const company = {
     { label: 'X', handle: '@avengersholiday', href: '#' },
   ],
 
+  bank: {
+    accountHolder: 'KARTHIK ARUMUGAM',
+    accountNumber: '64062200007133',
+    accountType: 'SBA',
+    ifsc: 'CNRB0016406',
+    branch: '6406_LAKSHMA',
+    upi: 'avengersholidays@upi',
+  },
+
   stats: [
     { id: 'travellers', label: 'Happy Travellers', value: 48200, suffix: '+' },
     { id: 'years', label: 'Years Serving South India', value: 12, suffix: '' },
