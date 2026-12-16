@@ -65,7 +65,7 @@ export default function SelectInput({
             {placeholder}
           </option>
           {normalised.map((option) => (
-            <option key={option.value} value={option.value} className="text-navy-900">
+            <option key={option.value} value={option.value} disabled={option.disabled} className="text-navy-900">
               {option.label}
             </option>
           ))}

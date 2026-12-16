@@ -1,5 +1,6 @@
-import { Camera, Images } from 'lucide-react'
+import { Camera, ChevronRight, Images } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import GalleryGrid from '../components/sections/GalleryGrid'
 import CTASection from '../components/sections/CTASection'
 import Button from '../components/ui/Button'
@@ -38,9 +39,22 @@ export default function Gallery() {
     <>
       <div className="bg-[#100E0D] -mt-[7.25rem] pt-[7.25rem] pb-4 sm:pb-6 flex items-end">
         <div className="mx-auto w-full max-w-[80rem] px-6 sm:px-8 lg:px-10">
-          <span className="inline-block font-display text-2xl font-bold tracking-[0.2em] text-white sm:text-3xl">
+          <nav aria-label="Breadcrumb" className="mt-4 mb-3 sm:mt-6">
+            <ol className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] font-medium text-navy-300">
+              <li className="flex items-center gap-1.5">
+                <Link to="/" className="transition-colors hover:text-white">
+                  Home
+                </Link>
+              </li>
+              <li className="flex items-center gap-1.5">
+                <ChevronRight size={13} className="text-navy-400" aria-hidden="true" />
+                <span className="text-white">Gallery</span>
+              </li>
+            </ol>
+          </nav>
+          <h1 className="inline-block font-display text-2xl font-bold tracking-[0.2em] text-white sm:text-3xl">
             GALLERY
-          </span>
+          </h1>
         </div>
       </div>
       <section className="shell pt-4 sm:pt-6 pb-12 sm:pb-16">

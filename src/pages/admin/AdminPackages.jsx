@@ -8,6 +8,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import FilterPills from '../../components/ui/FilterPills'
 import SearchInput from '../../components/ui/SearchInput'
 import SmartImage from '../../components/ui/SmartImage'
+import { useAdminAuth } from '../../context/AdminAuthContext'
 import { useToast } from '../../context/AdminToastContext'
 import { PACKAGE_CATEGORIES } from '../../data/constants'
 import {
@@ -20,6 +21,7 @@ import { formatCurrency } from '../../utils/format'
 
 export default function AdminPackages() {
   const toast = useToast()
+  const { readOnly } = useAdminAuth()
   const { rows, loading, error, reload } = usePackages()
 
   const [query, setQuery] = useState('')
@@ -57,6 +59,7 @@ export default function AdminPackages() {
 
   /** Persist to Firestore — the live subscription refreshes the table. */
   const savePackage = async (next) => {
+    if (readOnly) return
     setSaving(true)
     try {
       await savePackageDoc(next, editing ?? null)
@@ -71,12 +74,14 @@ export default function AdminPackages() {
   }
 
   const togglePublished = (pkg) => {
+    if (readOnly) return
     updatePackageFields(pkg.id, { published: !pkg.published })
       .then(() => toast(`${pkg.name} ${pkg.published ? 'unpublished' : 'published'}`, 'info'))
       .catch((err) => toast(err.message ?? 'Could not update the package', 'error'))
   }
 
   const deletePackage = async () => {
+    if (readOnly) return
     const target = deleting
     try {
       await deletePackageDoc(target.id)
@@ -98,17 +103,19 @@ export default function AdminPackages() {
           <span className="font-extrabold text-navy-900">{visible.length}</span> of {rows.length}{' '}
           packages
         </p>
-        <Button
-          variant="primary"
-          size="sm"
-          icon={Plus}
-          onClick={() => {
-            setEditing(null)
-            setFormOpen(true)
-          }}
-        >
-          Add Package
-        </Button>
+        {!readOnly && (
+          <Button
+            variant="primary"
+            size="sm"
+            icon={Plus}
+            onClick={() => {
+              setEditing(null)
+              setFormOpen(true)
+            }}
+          >
+            Add Package
+          </Button>
+        )}
       </div>
 
       <div className="rounded-3xl bg-white p-4 shadow-card sm:p-5">
@@ -190,54 +197,58 @@ export default function AdminPackages() {
             key: 'published',
             header: 'Status',
             align: 'center',
-            render: (pkg) => (
-              <button
-                type="button"
-                onClick={() => togglePublished(pkg)}
-                title={pkg.published ? 'Click to unpublish' : 'Click to publish'}
-                className="cursor-pointer"
-              >
+            render: (pkg) =>
+              readOnly ? (
                 <Badge status={pkg.published ? 'Published' : 'Unpublished'} dot />
-              </button>
-            ),
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => togglePublished(pkg)}
+                  title={pkg.published ? 'Click to unpublish' : 'Click to publish'}
+                  className="cursor-pointer"
+                >
+                  <Badge status={pkg.published ? 'Published' : 'Unpublished'} dot />
+                </button>
+              ),
           },
           {
             key: 'actions',
             header: '',
             align: 'right',
             minWidth: 120,
-            render: (pkg) => (
-              <span className="inline-flex gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => togglePublished(pkg)}
-                  aria-label={pkg.published ? `Unpublish ${pkg.name}` : `Publish ${pkg.name}`}
-                  title={pkg.published ? 'Unpublish' : 'Publish'}
-                  className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-sand-100 hover:text-navy-900"
-                >
-                  {pkg.published ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditing(pkg)
-                    setFormOpen(true)
-                  }}
-                  aria-label={`Edit ${pkg.name}`}
-                  className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-sand-100 hover:text-navy-900"
-                >
-                  <Pencil size={16} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDeleting(pkg)}
-                  aria-label={`Delete ${pkg.name}`}
-                  className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-crimson-50 hover:text-crimson-600"
-                >
-                  <Trash2 size={16} />
-                </button>
-              </span>
-            ),
+            render: (pkg) =>
+              readOnly ? null : (
+                <span className="inline-flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => togglePublished(pkg)}
+                    aria-label={pkg.published ? `Unpublish ${pkg.name}` : `Publish ${pkg.name}`}
+                    title={pkg.published ? 'Unpublish' : 'Publish'}
+                    className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-sand-100 hover:text-navy-900"
+                  >
+                    {pkg.published ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditing(pkg)
+                      setFormOpen(true)
+                    }}
+                    aria-label={`Edit ${pkg.name}`}
+                    className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-sand-100 hover:text-navy-900"
+                  >
+                    <Pencil size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleting(pkg)}
+                    aria-label={`Delete ${pkg.name}`}
+                    className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-crimson-50 hover:text-crimson-600"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </span>
+              ),
           },
         ]}
         rows={visible}
@@ -264,7 +275,7 @@ export default function AdminPackages() {
             >
               Clear filters
             </Button>
-          ) : (
+          ) : readOnly ? null : (
             <Button variant="primary" size="sm" icon={Plus} onClick={() => setFormOpen(true)}>
               Add Package
             </Button>

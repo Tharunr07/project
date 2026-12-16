@@ -8,6 +8,7 @@ import FormInput from '../../components/ui/FormInput'
 import Modal from '../../components/ui/Modal'
 import SelectInput from '../../components/ui/SelectInput'
 import SmartImage from '../../components/ui/SmartImage'
+import { useAdminAuth } from '../../context/AdminAuthContext'
 import { useToast } from '../../context/AdminToastContext'
 import { GALLERY_CATEGORIES } from '../../data/constants'
 import { addGalleryItem, deleteGalleryItem, useGallery } from '../../firebase/collections/gallery'
@@ -15,6 +16,7 @@ import { useDestinations } from '../../firebase/collections/destinations'
 
 export default function AdminGallery() {
   const toast = useToast()
+  const { readOnly } = useAdminAuth()
   const { rows, loading, error, reload } = useGallery()
   const { data: destinationRows } = useDestinations()
 
@@ -61,6 +63,7 @@ export default function AdminGallery() {
 
   /** Persist to Firestore — the live subscription refreshes the grid. */
   const addImage = async () => {
+    if (readOnly) return
     if (!draft.src || !draft.title.trim() || saving) return
     setSaving(true)
     try {
@@ -85,6 +88,7 @@ export default function AdminGallery() {
 
   /** Removes the Firestore doc; the service also deletes the uploaded file. */
   const removeImage = async () => {
+    if (readOnly) return
     const target = deleting
     try {
       await deleteGalleryItem(target)
@@ -103,9 +107,11 @@ export default function AdminGallery() {
           <span className="font-extrabold text-navy-900">{visible.length}</span> of {rows.length}{' '}
           photos · shown on the public gallery
         </p>
-        <Button variant="primary" size="sm" icon={Plus} onClick={() => setAddOpen(true)}>
-          Add Image
-        </Button>
+        {!readOnly && (
+          <Button variant="primary" size="sm" icon={Plus} onClick={() => setAddOpen(true)}>
+            Add Image
+          </Button>
+        )}
       </div>
 
       {/* Category tabs */}
@@ -146,7 +152,7 @@ export default function AdminGallery() {
       ) : error ? (
         <ErrorPanel onRetry={reload} />
       ) : visible.length === 0 ? (
-        <EmptyGrid onAdd={() => setAddOpen(true)} />
+        <EmptyGrid onAdd={readOnly ? null : () => setAddOpen(true)} />
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {visible.map((item) => (
@@ -154,14 +160,16 @@ export default function AdminGallery() {
               <article className="group overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-inset ring-sand-200 transition-shadow hover:shadow-lift">
                 <div className="relative">
                   <SmartImage src={item.src} alt={item.title} ratio="aspect-4/3" />
-                  <button
-                    type="button"
-                    onClick={() => setDeleting(item)}
-                    aria-label={`Delete ${item.title}`}
-                    className="absolute top-3 right-3 grid size-9 cursor-pointer place-content-center rounded-full bg-white/90 text-crimson-600 opacity-0 backdrop-blur transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-                  >
-                    <Trash2 size={16} />
-                  </button>
+                  {!readOnly && (
+                    <button
+                      type="button"
+                      onClick={() => setDeleting(item)}
+                      aria-label={`Delete ${item.title}`}
+                      className="absolute top-3 right-3 grid size-9 cursor-pointer place-content-center rounded-full bg-white/90 text-crimson-600 opacity-0 backdrop-blur transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  )}
                 </div>
                 <div className="space-y-2 p-4">
                   <p className="truncate text-sm font-bold text-navy-900" title={item.title}>
@@ -301,11 +309,13 @@ function EmptyGrid({ onAdd }) {
       <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-navy-500">
         Add trip albums after every season so the customer gallery stays fresh.
       </p>
-      <div className="mt-6">
-        <Button variant="primary" size="sm" icon={Plus} onClick={onAdd}>
-          Add Image
-        </Button>
-      </div>
+      {onAdd && (
+        <div className="mt-6">
+          <Button variant="primary" size="sm" icon={Plus} onClick={onAdd}>
+            Add Image
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

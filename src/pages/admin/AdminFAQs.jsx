@@ -6,6 +6,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import FormInput from '../../components/ui/FormInput'
 import Modal from '../../components/ui/Modal'
 import TextArea from '../../components/ui/TextArea'
+import { useAdminAuth } from '../../context/AdminAuthContext'
 import { useToast } from '../../context/AdminToastContext'
 import {
   deleteFaq,
@@ -24,6 +25,7 @@ const blankForm = () => ({
 
 export default function AdminFAQs() {
   const toast = useToast()
+  const { readOnly } = useAdminAuth()
   const { rows, loading, error, reload } = useFaqs()
 
   // Development-only diagnostic logging
@@ -43,6 +45,7 @@ export default function AdminFAQs() {
   const [seeding, setSeeding] = useState(false)
 
   const handleSeed = async () => {
+    if (readOnly) return
     setSeeding(true)
     try {
       const count = await seedFaqs()
@@ -99,12 +102,14 @@ export default function AdminFAQs() {
   }
 
   const toggleActive = (faq) => {
+    if (readOnly) return
     updateFaqFields(faq.id, { isActive: !faq.isActive })
       .then(() => toast(`FAQ ${faq.isActive ? 'deactivated' : 'activated'}`, 'info'))
       .catch((err) => toast(err.message ?? 'Could not update the FAQ', 'error'))
   }
 
   const removeFaq = async () => {
+    if (readOnly) return
     const target = deleting
     try {
       await deleteFaq(target.id)
@@ -125,17 +130,19 @@ export default function AdminFAQs() {
           <span className="font-extrabold text-navy-900">{activeCount}</span>{' '}
           active of {rows.length} total
         </p>
-        <Button
-          variant="primary"
-          size="sm"
-          icon={Plus}
-          onClick={() => {
-            setEditing(null)
-            setFormOpen(true)
-          }}
-        >
-          Add FAQ
-        </Button>
+        {!readOnly && (
+          <Button
+            variant="primary"
+            size="sm"
+            icon={Plus}
+            onClick={() => {
+              setEditing(null)
+              setFormOpen(true)
+            }}
+          >
+            Add FAQ
+          </Button>
+        )}
       </div>
 
       {loading ? (
@@ -143,7 +150,7 @@ export default function AdminFAQs() {
       ) : error ? (
         <ErrorPanel onRetry={reload} />
       ) : rows.length === 0 ? (
-        <EmptyList onSeed={handleSeed} seeding={seeding} />
+        <EmptyList onSeed={readOnly ? null : handleSeed} seeding={seeding} />
       ) : (
         <ul className="space-y-px overflow-hidden rounded-3xl bg-sand-200 ring-1 ring-inset ring-sand-200">
           {rows.map((faq) => (
@@ -165,37 +172,43 @@ export default function AdminFAQs() {
               </div>
 
               {/* Status toggle */}
-              <button
-                type="button"
-                onClick={() => toggleActive(faq)}
-                className="cursor-pointer"
-                title={`Click to ${faq.isActive ? 'deactivate' : 'activate'}`}
-              >
+              {readOnly ? (
                 <Badge status={faq.isActive ? 'Active' : 'Inactive'} dot />
-              </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => toggleActive(faq)}
+                  className="cursor-pointer"
+                  title={`Click to ${faq.isActive ? 'deactivate' : 'activate'}`}
+                >
+                  <Badge status={faq.isActive ? 'Active' : 'Inactive'} dot />
+                </button>
+              )}
 
               {/* Actions */}
-              <span className="inline-flex gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditing(faq)
-                    setFormOpen(true)
-                  }}
-                  aria-label={`Edit FAQ: ${faq.question}`}
-                  className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-sand-100 hover:text-navy-900"
-                >
-                  <Pencil size={16} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDeleting(faq)}
-                  aria-label={`Delete FAQ: ${faq.question}`}
-                  className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-crimson-50 hover:text-crimson-600"
-                >
-                  <Trash2 size={16} />
-                </button>
-              </span>
+              {!readOnly && (
+                <span className="inline-flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditing(faq)
+                      setFormOpen(true)
+                    }}
+                    aria-label={`Edit FAQ: ${faq.question}`}
+                    className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-sand-100 hover:text-navy-900"
+                  >
+                    <Pencil size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleting(faq)}
+                    aria-label={`Delete FAQ: ${faq.question}`}
+                    className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-crimson-50 hover:text-crimson-600"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </span>
+              )}
             </li>
           ))}
         </ul>
@@ -308,11 +321,13 @@ function EmptyList({ onSeed, seeding }) {
       <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-navy-500">
         Add frequently asked questions that will appear on the Home page, or load the default set.
       </p>
-      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-        <Button variant="primary" size="sm" icon={Plus} onClick={onSeed} loading={seeding} disabled={seeding}>
-          {seeding ? 'Loading…' : 'Load default FAQs'}
-        </Button>
-      </div>
+      {onSeed && (
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <Button variant="primary" size="sm" icon={Plus} onClick={onSeed} loading={seeding} disabled={seeding}>
+            {seeding ? 'Loading…' : 'Load default FAQs'}
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

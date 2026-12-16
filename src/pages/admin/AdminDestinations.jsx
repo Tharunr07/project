@@ -11,6 +11,7 @@ import SearchInput from '../../components/ui/SearchInput'
 import SelectInput from '../../components/ui/SelectInput'
 import SmartImage from '../../components/ui/SmartImage'
 import TextArea from '../../components/ui/TextArea'
+import { useAdminAuth } from '../../context/AdminAuthContext'
 import { useToast } from '../../context/AdminToastContext'
 import { PACKAGE_CATEGORIES } from '../../data/constants'
 import {
@@ -30,6 +31,7 @@ import { formatCurrency } from '../../utils/format'
  */
 export default function AdminDestinations() {
   const toast = useToast()
+  const { readOnly } = useAdminAuth()
   const { rows, loading, error, reload } = useDestinations()
 
   const [query, setQuery] = useState('')
@@ -110,6 +112,7 @@ export default function AdminDestinations() {
 
   /** Persist to Firestore — the live subscription refreshes the table. */
   const save = async () => {
+    if (readOnly) return
     const found = {}
     if (values.name.trim().length < 3) found.name = 'Name must be at least 3 characters'
     if (!values.state.trim()) found.state = 'State is required'
@@ -145,12 +148,14 @@ export default function AdminDestinations() {
   }
 
   const togglePublished = (destination) => {
+    if (readOnly) return
     updateDestinationFields(destination.id, { published: !destination.published })
       .then(() => toast(`${destination.name} ${destination.published ? 'unpublished' : 'published'}`, 'info'))
       .catch((err) => toast(err.message ?? 'Could not update the destination', 'error'))
   }
 
   const remove = async () => {
+    if (readOnly) return
     const target = deleting
     try {
       await deleteDestinationDoc(target.id)
@@ -163,6 +168,7 @@ export default function AdminDestinations() {
   }
 
   const handleBackfill = async () => {
+    if (readOnly) return
     setBackfilling(true)
     try {
       const summary = await seedDestinationContent()
@@ -185,6 +191,7 @@ export default function AdminDestinations() {
   }
 
   const handleImageBackfill = async () => {
+    if (readOnly) return
     setImageBackfilling(true)
     try {
       const count = await seedDestinationImages()
@@ -203,17 +210,19 @@ export default function AdminDestinations() {
           <span className="font-extrabold text-navy-900">{visible.length}</span> of {rows.length}{' '}
           destinations
         </p>
-        <span className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={handleBackfill} loading={backfilling} disabled={backfilling}>
-            {backfilling ? 'Backfilling…' : 'Backfill attractions'}
-          </Button>
-          <Button variant="outline" size="sm" onClick={handleImageBackfill} loading={imageBackfilling} disabled={imageBackfilling}>
-            {imageBackfilling ? 'Fixing…' : 'Fix images'}
-          </Button>
-          <Button variant="primary" size="sm" icon={Plus} onClick={openAdd}>
-            Add Destination
-          </Button>
-        </span>
+        {!readOnly && (
+          <span className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={handleBackfill} loading={backfilling} disabled={backfilling}>
+              {backfilling ? 'Backfilling…' : 'Backfill attractions'}
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleImageBackfill} loading={imageBackfilling} disabled={imageBackfilling}>
+              {imageBackfilling ? 'Fixing…' : 'Fix images'}
+            </Button>
+            <Button variant="primary" size="sm" icon={Plus} onClick={openAdd}>
+              Add Destination
+            </Button>
+          </span>
+        )}
       </div>
 
       <div className="rounded-3xl bg-white p-4 shadow-card sm:p-5">
@@ -282,37 +291,41 @@ export default function AdminDestinations() {
             key: 'published',
             header: 'Status',
             align: 'center',
-            render: (destination) => (
-              <button type="button" onClick={() => togglePublished(destination)} className="cursor-pointer" title="Toggle publish">
+            render: (destination) =>
+              readOnly ? (
                 <Badge status={destination.published ? 'Published' : 'Unpublished'} dot />
-              </button>
-            ),
+              ) : (
+                <button type="button" onClick={() => togglePublished(destination)} className="cursor-pointer" title="Toggle publish">
+                  <Badge status={destination.published ? 'Published' : 'Unpublished'} dot />
+                </button>
+              ),
           },
           {
             key: 'actions',
             header: '',
             align: 'right',
             minWidth: 100,
-            render: (destination) => (
-              <span className="inline-flex gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => openEdit(destination)}
-                  aria-label={`Edit ${destination.name}`}
-                  className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-sand-100 hover:text-navy-900"
-                >
-                  <Pencil size={16} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDeleting(destination)}
-                  aria-label={`Delete ${destination.name}`}
-                  className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-crimson-50 hover:text-crimson-600"
-                >
-                  <Trash2 size={16} />
-                </button>
-              </span>
-            ),
+            render: (destination) =>
+              readOnly ? null : (
+                <span className="inline-flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => openEdit(destination)}
+                    aria-label={`Edit ${destination.name}`}
+                    className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-sand-100 hover:text-navy-900"
+                  >
+                    <Pencil size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleting(destination)}
+                    aria-label={`Delete ${destination.name}`}
+                    className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-crimson-50 hover:text-crimson-600"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </span>
+              ),
           },
         ]}
         rows={visible}

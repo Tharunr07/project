@@ -27,6 +27,7 @@ import SmartImage from '../components/ui/SmartImage'
 import { company } from '../data/company'
 import { img } from '../data/images'
 import { usePublishedDestinations } from '../firebase/collections/destinations'
+import { useCompanyProfile } from '../firebase/collections/company'
 import { useReveal } from '../hooks'
 
 const STAT_ICONS = {
@@ -143,6 +144,7 @@ function WhyRow({ index, title, body }) {
 }
 
 export default function About() {
+  const { gstin } = useCompanyProfile()
   // Live Firestore subscription — published destinations for the circuits list.
   const { data: publishedDestinations } = usePublishedDestinations()
 
@@ -162,10 +164,10 @@ export default function About() {
     <>
       <Hero
         size="page"
+        titleSize="slight"
         image={img.mountainRoad}
-        eyebrow="About us"
-        title="Twelve years of showing South India to the people who live in it"
-        lead={`Avengers Holidays is a Coimbatore-based travel company operating since ${company.since} — built for groups, priced honestly, and run by coordinators who personally know every hotel and driver on your itinerary.`}
+        title="12 Years of Exploring South India Together"
+        lead="Since 2013, Avengers Holidays has been creating memorable group journeys across South India, with honest pricing and carefully planned travel."
         breadcrumb={[{ label: 'Home', to: '/' }, { label: 'About' }]}
       />
 
@@ -200,7 +202,7 @@ export default function About() {
               </span>
               <span className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-bold text-navy-700 ring-1 ring-inset ring-sand-300">
                 <FileText size={14} className="text-crimson-600" aria-hidden="true" />
-                GSTIN {company.gstin}
+                GSTIN {gstin}
               </span>
             </div>
 
@@ -216,8 +218,8 @@ export default function About() {
 
           <div ref={storyImageRef} className="reveal relative mx-auto w-full max-w-lg lg:max-w-none" style={{ transitionDelay: '150ms' }}>
             <SmartImage
-              src={img.groupTrek}
-              alt="Avengers Holidays group on a Wayanad trek"
+              src="/office.png"
+              alt="Avengers Holidays office in Coimbatore"
               ratio="aspect-4/3"
               className="rounded-4xl shadow-lift"
             />

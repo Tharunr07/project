@@ -94,7 +94,7 @@ export default function Navbar() {
         <div className="site-header__navbar-inner">
           {/* Logo */}
           <Link to="/" className="site-header__logo" aria-label="Avengers Holidays home">
-            <Logo size="lg" tone="light" showTagline={false} showName={false} />
+            <Logo size="lg" tone="light" showTagline={false} showName={false} to={null} />
           </Link>
 
           {/* Desktop nav */}

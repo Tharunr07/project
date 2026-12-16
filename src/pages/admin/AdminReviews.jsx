@@ -10,6 +10,7 @@ import Rating from '../../components/ui/Rating'
 import SearchInput from '../../components/ui/SearchInput'
 import SelectInput from '../../components/ui/SelectInput'
 import TextArea from '../../components/ui/TextArea'
+import { useAdminAuth } from '../../context/AdminAuthContext'
 import { useToast } from '../../context/AdminToastContext'
 import { GROUP_TYPES } from '../../data/constants'
 import {
@@ -31,6 +32,7 @@ const blankForm = () => ({
   date: new Date().toISOString().slice(0, 10),
   avatar: '',
   avatarStoragePath: null,
+  avatarStorageBucket: null,
   review: '',
   published: true,
   featured: false,
@@ -38,6 +40,7 @@ const blankForm = () => ({
 
 export default function AdminReviews() {
   const toast = useToast()
+  const { readOnly } = useAdminAuth()
   const { rows, loading, error, reload } = useReviews()
   const { data: packageRows } = usePackages()
 
@@ -52,7 +55,12 @@ export default function AdminReviews() {
   useEffect(() => {
     if (!formOpen) return
     if (editing) {
-      setValues({ ...blankForm(), ...editing, avatarStoragePath: editing.storagePath ?? null })
+      setValues({
+        ...blankForm(),
+        ...editing,
+        avatarStoragePath: editing.storagePath ?? null,
+        avatarStorageBucket: editing.storageBucket ?? null,
+      })
     } else {
       setValues(blankForm())
     }
@@ -84,8 +92,16 @@ export default function AdminReviews() {
       return
     }
 
+    const {
+      avatarStoragePath: ignoredPath,
+      avatarStorageBucket: ignoredBucket,
+      ...rest
+    } = values
+    void ignoredPath
+    void ignoredBucket
+
     const next = {
-      ...values,
+      ...rest,
       name: values.name.trim(),
       hometown: values.hometown.trim(),
       trip: values.trip,
@@ -94,8 +110,10 @@ export default function AdminReviews() {
     // Destination follows the chosen package automatically.
     next.destination =
       (packageRows ?? []).find((pkg) => pkg.name === next.trip)?.destination ?? next.destination
-    // storagePath is the doc field; the form tracks it as avatarStoragePath.
+    // storagePath/storageBucket are the doc fields; the form tracks them as
+    // avatarStoragePath/avatarStorageBucket.
     next.storagePath = values.avatarStoragePath ?? null
+    next.storageBucket = values.avatarStorageBucket ?? null
 
     setSaving(true)
     try {
@@ -110,6 +128,7 @@ export default function AdminReviews() {
   }
 
   const toggleField = (review, field) => {
+    if (readOnly) return
     updateReviewFields(review.id, { [field]: !review[field] })
       .then(() =>
         toast(`Review by ${review.name} ${review[field] ? 'un-' : ''}${field === 'published' ? 'published' : 'featured'}`, 'info'),
@@ -142,17 +161,19 @@ export default function AdminReviews() {
           <span className="font-extrabold text-navy-900">{rows.filter((r) => r.published).length}</span>{' '}
           published of {rows.length} total
         </p>
-        <Button
-          variant="primary"
-          size="sm"
-          icon={Plus}
-          onClick={() => {
-            setEditing(null)
-            setFormOpen(true)
-          }}
-        >
-          Add Review
-        </Button>
+        {!readOnly && (
+          <Button
+            variant="primary"
+            size="sm"
+            icon={Plus}
+            onClick={() => {
+              setEditing(null)
+              setFormOpen(true)
+            }}
+          >
+            Add Review
+          </Button>
+        )}
       </div>
 
       <div className="rounded-3xl bg-white p-4 shadow-card sm:p-5">
@@ -200,39 +221,54 @@ export default function AdminReviews() {
                 </p>
               </div>
 
-              <button type="button" onClick={() => toggleField(review, 'featured')} title="Toggle featured" aria-label="Toggle featured" className="cursor-pointer">
+              {readOnly ? (
                 <Star
                   size={18}
                   strokeWidth={2}
-                  className={review.featured ? 'fill-brand-500 text-brand-500' : 'text-navy-300 hover:text-brand-400'}
+                  aria-hidden="true"
+                  className={review.featured ? 'fill-brand-500 text-brand-500' : 'text-navy-300'}
                 />
-              </button>
+              ) : (
+                <button type="button" onClick={() => toggleField(review, 'featured')} title="Toggle featured" aria-label="Toggle featured" className="cursor-pointer">
+                  <Star
+                    size={18}
+                    strokeWidth={2}
+                    className={review.featured ? 'fill-brand-500 text-brand-500' : 'text-navy-300 hover:text-brand-400'}
+                  />
+                </button>
+              )}
 
-              <button type="button" onClick={() => toggleField(review, 'published')} className="cursor-pointer" title="Toggle publish">
+              {readOnly ? (
                 <Badge status={review.published ? 'Published' : 'Unpublished'} dot />
-              </button>
+              ) : (
+                <button type="button" onClick={() => toggleField(review, 'published')} className="cursor-pointer" title="Toggle publish">
+                  <Badge status={review.published ? 'Published' : 'Unpublished'} dot />
+                </button>
+              )}
 
-              <span className="inline-flex gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditing(review)
-                    setFormOpen(true)
-                  }}
-                  aria-label={`Edit review by ${review.name}`}
-                  className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-sand-100 hover:text-navy-900"
-                >
-                  <Pencil size={16} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDeleting(review)}
-                  aria-label={`Delete review by ${review.name}`}
-                  className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-crimson-50 hover:text-crimson-600"
-                >
-                  <Trash2 size={16} />
-                </button>
-              </span>
+              {!readOnly && (
+                <span className="inline-flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditing(review)
+                      setFormOpen(true)
+                    }}
+                    aria-label={`Edit review by ${review.name}`}
+                    className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-sand-100 hover:text-navy-900"
+                  >
+                    <Pencil size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleting(review)}
+                    aria-label={`Delete review by ${review.name}`}
+                    className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-crimson-50 hover:text-crimson-600"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </span>
+              )}
             </li>
           ))}
         </ul>
@@ -332,7 +368,11 @@ export default function AdminReviews() {
         entityId={editing?.id ?? null}
         onSelect={(url, meta) => {
           set('avatar')(url)
-          setValues((current) => ({ ...current, avatarStoragePath: meta?.storagePath ?? null }))
+          setValues((current) => ({
+            ...current,
+            avatarStoragePath: meta?.storagePath ?? null,
+            avatarStorageBucket: meta?.storageBucket ?? null,
+          }))
         }}
       />
 

@@ -283,7 +283,7 @@ export default function PackageForm({ open, onClose, onSave, initial = null, bus
             {[
               ['published', 'Published', 'Visible on the customer website'],
               ['featured', 'Featured', 'Appears in home-page highlights'],
-              ['popular', 'Popular', 'Shows in popular packages row'],
+              ['popular', 'Popular', 'Badged on the customer card and sorted first under Most popular'],
               ['mostBooked', 'Most Booked', 'Displays the red MOST BOOKED badge on the customer card'],
             ].map(([field, label, hint]) => (
               <label key={field} className="flex cursor-pointer items-start gap-3">

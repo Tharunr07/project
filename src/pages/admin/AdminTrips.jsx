@@ -8,6 +8,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import FilterPills from '../../components/ui/FilterPills'
 import Modal from '../../components/ui/Modal'
 import SearchInput from '../../components/ui/SearchInput'
+import { useAdminAuth } from '../../context/AdminAuthContext'
 import { useToast } from '../../context/AdminToastContext'
 import { TRIP_STATUSES } from '../../data/constants'
 import { EXPENSE_FIELDS } from '../../data/trips'
@@ -22,6 +23,7 @@ import { formatCurrency, formatDate } from '../../utils/format'
 
 export default function AdminTrips() {
   const toast = useToast()
+  const { readOnly } = useAdminAuth()
   const { rows, loading, error, reload } = useTrips()
   const { data: destinationRows } = useDestinations()
 
@@ -79,6 +81,7 @@ export default function AdminTrips() {
 
   /** Persist to Firestore — the live subscription refreshes the ledger. */
   const saveTrip = async (next) => {
+    if (readOnly) return
     setSaving(true)
     try {
       await saveTripDoc(next, editing ?? null)
@@ -93,6 +96,7 @@ export default function AdminTrips() {
   }
 
   const removeTrip = async () => {
+    if (readOnly) return
     const target = deleting
     try {
       await deleteTripDoc(target.id)
@@ -168,17 +172,19 @@ export default function AdminTrips() {
           <span className="font-extrabold text-navy-900">{visible.length}</span> of {rows.length}{' '}
           trips
         </p>
-        <Button
-          variant="primary"
-          size="sm"
-          icon={Plus}
-          onClick={() => {
-            setEditing(null)
-            setFormOpen(true)
-          }}
-        >
-          Add Trip
-        </Button>
+        {!readOnly && (
+          <Button
+            variant="primary"
+            size="sm"
+            icon={Plus}
+            onClick={() => {
+              setEditing(null)
+              setFormOpen(true)
+            }}
+          >
+            Add Trip
+          </Button>
+        )}
       </div>
 
       <div className="rounded-3xl bg-white p-4 shadow-card sm:p-5">
@@ -307,25 +313,29 @@ export default function AdminTrips() {
                 >
                   <Eye size={16} />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditing(trip)
-                    setFormOpen(true)
-                  }}
-                  aria-label={`Edit ${trip.id}`}
-                  className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-sand-100 hover:text-navy-900"
-                >
-                  <Pencil size={16} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDeleting(trip)}
-                  aria-label={`Delete ${trip.id}`}
-                  className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-crimson-50 hover:text-crimson-600"
-                >
-                  <Trash2 size={16} />
-                </button>
+                {!readOnly && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditing(trip)
+                        setFormOpen(true)
+                      }}
+                      aria-label={`Edit ${trip.id}`}
+                      className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-sand-100 hover:text-navy-900"
+                    >
+                      <Pencil size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleting(trip)}
+                      aria-label={`Delete ${trip.id}`}
+                      className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-crimson-50 hover:text-crimson-600"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </>
+                )}
               </span>
             ),
           },

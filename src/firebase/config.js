@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app'
-import { getAuth } from 'firebase/auth'
-import { getFirestore } from 'firebase/firestore'
+import { connectAuthEmulator, getAuth } from 'firebase/auth'
+import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
 import { getStorage } from 'firebase/storage'
 
 /**
@@ -24,7 +24,7 @@ const REQUIRED_KEYS = [
 for (const key of REQUIRED_KEYS) {
   if (!import.meta.env[key]) {
     throw new Error(
-      `[firebase] Missing ${key}. Copy .env.example to .env.local and fill in the Firebase web config.`,
+      `[firebase] Missing ${key}. Create .env.local with the Firebase web config (see README).`,
     )
   }
 }
@@ -48,6 +48,17 @@ export const db = getFirestore(app)
 
 /** Firebase Authentication (Email/Password admin + staff accounts). */
 export const auth = getAuth(app)
+
+/**
+ * Local-only emulator wiring for UAT/QA (env-gated, inert in production):
+ * when VITE_FIREBASE_EMULATOR=true (see .env.emulator.local, gitignored),
+ * Auth + Firestore point at the local Firebase Emulator Suite so browser
+ * testing never touches production data. Production builds never set this.
+ */
+if (import.meta.env.VITE_FIREBASE_EMULATOR === 'true') {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+  connectFirestoreEmulator(db, '127.0.0.1', 8080)
+}
 
 /** Cloud Storage — image files only; Firestore stores metadata + URLs. */
 export const storage = getStorage(app)

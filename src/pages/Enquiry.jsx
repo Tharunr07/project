@@ -52,7 +52,6 @@ export default function Enquiry() {
       <Hero
         size="page"
         image={img.viewpoint}
-        eyebrow="Enquiry"
         title="Tell us about your trip"
         lead="One form, one coordinator, one honest quote. Fill in what you know — we will work out the rest on the call."
         breadcrumb={[{ label: 'Home', to: '/' }, { label: 'Enquiry' }]}

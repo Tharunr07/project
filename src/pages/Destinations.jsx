@@ -66,7 +66,9 @@ export default function Destinations() {
         list.sort((a, b) => a.name.localeCompare(b.name))
         break
       default:
-        list.sort((a, b) => Number(b.featured) - Number(a.featured))
+        list.sort(
+          (a, b) => Number(b.featured) - Number(a.featured) || Number(b.popular) - Number(a.popular),
+        )
     }
     return list
   }, [data, query, category, sort])
@@ -77,10 +79,10 @@ export default function Destinations() {
     <>
       <Hero
         size="listing"
+        titleSize="compact"
         image={img.valley}
-        eyebrow="Explore South India"
-        title="Discover beautiful destinations, unforgettable experiences, and journeys designed around you."
-        lead="Hill stations, backwaters, wildlife reserves and heritage towns across Tamil Nadu, Kerala and Karnataka — all within a comfortable drive of Coimbatore."
+        title="Explore the Best of South India"
+        lead="Discover the hill stations of Tamil Nadu, the backwaters of Kerala, the coffee estates of Karnataka and beautiful coastal destinations — all with thoughtfully planned journeys from Coimbatore."
         breadcrumb={[{ label: 'Home', to: '/' }, { label: 'Destinations' }]}
       />
 

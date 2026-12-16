@@ -1,5 +1,6 @@
 import { ShieldCheck, Star, Users, Wallet } from 'lucide-react'
 import { company } from '../../data/company'
+import { useCompanyProfile } from '../../firebase/collections/company'
 import Rating from '../ui/Rating'
 import { useReveal } from '../../hooks'
 
@@ -40,6 +41,7 @@ function TrustItem({ icon: Icon, label, value, note, children, index }) {
 }
 
 export default function TrustStrip({ averageRating = 0, reviewCount = 0, className = '' }) {
+  const { gstin } = useCompanyProfile()
   const hasReviews = reviewCount > 0
 
   return (
@@ -65,7 +67,7 @@ export default function TrustStrip({ averageRating = 0, reviewCount = 0, classNa
             icon={ShieldCheck}
             label="Registered operator"
             value={`Reg. ${company.registration}`}
-            note={`GSTIN ${company.gstin} — every trip is invoiced with GST, in the company name.`}
+            note={`GSTIN ${gstin} — every trip is invoiced with GST, in the company name.`}
           />
 
           <TrustItem

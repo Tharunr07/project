@@ -365,6 +365,33 @@
   }
 }
 
+/* Visible, usable horizontal scrollbar for wide tables (e.g. Enquiries).
+   Opt-in per table via DataTable `showScrollbar` — other tables keep the
+   hidden-scrollbar behaviour. Styled to match the sand theme. */
+@utility table-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-sand-400, #b8ab90) transparent;
+
+  &::-webkit-scrollbar {
+    display: block;
+    height: 10px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: var(--color-sand-100, #f3efe6);
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: var(--color-sand-400, #b8ab90);
+    border-radius: 9999px;
+    border: 2px solid var(--color-sand-100, #f3efe6);
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--color-sand-500, #a08d68);
+  }
+}
+
 @utility skeleton {
   background-image: linear-gradient(
     90deg,
@@ -1335,7 +1362,7 @@
 .hc-section {
   position: relative;
   overflow: hidden;
-  background: #faf8f4;
+  background: #ffffff;
   padding: 4rem 0;
 }
 
@@ -1353,9 +1380,7 @@
 .hc-grid {
   position: absolute;
   inset: -20%;
-  background-image:
-    linear-gradient(rgba(200, 170, 100, 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(200, 170, 100, 0.08) 1px, transparent 1px);
+  background-image: none;
   background-size: 60px 60px;
   mask-image: radial-gradient(ellipse 70% 60% at 50% 50%, black 30%, transparent 75%);
 }

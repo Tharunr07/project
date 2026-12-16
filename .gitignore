@@ -31,3 +31,4 @@ dist-ssr
 # Session / backup artifacts
 .commandcode/
 scripts/backup/
+.playwright-mcp/

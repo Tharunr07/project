@@ -145,9 +145,8 @@ export default function Packages() {
   return (
     <>
       <Hero
-        size="detail"
+        size="packages"
         image={img.roadTrip}
-        eyebrow="Tour packages"
         title="Costed itineraries, ready to travel"
         lead={`${publishedCount} packages across ${(publishedDestinations ?? []).length} destinations. Every price below is per person on twin sharing and includes stay, private transport, listed meals and entry tickets.`}
         breadcrumb={[{ label: 'Home', to: '/' }, { label: 'Packages' }]}

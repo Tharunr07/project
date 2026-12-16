@@ -7,6 +7,7 @@ import Button from '../../components/ui/Button'
 import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import FilterPills from '../../components/ui/FilterPills'
 import SearchInput from '../../components/ui/SearchInput'
+import { useAdminAuth } from '../../context/AdminAuthContext'
 import { useToast } from '../../context/AdminToastContext'
 import { EXPENSE_CATEGORIES } from '../../data/constants'
 import {
@@ -29,6 +30,7 @@ const CATEGORY_TONE = {
 
 export default function AdminExpenses() {
   const toast = useToast()
+  const { readOnly } = useAdminAuth()
   const { rows, loading, error, reload } = useExpenses()
 
   const [query, setQuery] = useState('')
@@ -73,6 +75,7 @@ export default function AdminExpenses() {
 
   /** Persist to Firestore — the live subscription refreshes the table. */
   const saveExpense = async (next) => {
+    if (readOnly) return
     const id = next.id ?? nextExpenseId(rows)
     setSaving(true)
     try {
@@ -88,6 +91,7 @@ export default function AdminExpenses() {
   }
 
   const removeExpense = async () => {
+    if (readOnly) return
     const target = deleting
     try {
       await deleteExpenseDoc(target.id)
@@ -109,17 +113,19 @@ export default function AdminExpenses() {
           records · totalling{' '}
           <span className="font-extrabold text-navy-900">{formatCurrency(total)}</span>
         </p>
-        <Button
-          variant="primary"
-          size="sm"
-          icon={Plus}
-          onClick={() => {
-            setEditing(null)
-            setFormOpen(true)
-          }}
-        >
-          Add Expense
-        </Button>
+        {!readOnly && (
+          <Button
+            variant="primary"
+            size="sm"
+            icon={Plus}
+            onClick={() => {
+              setEditing(null)
+              setFormOpen(true)
+            }}
+          >
+            Add Expense
+          </Button>
+        )}
       </div>
 
       <div className="rounded-3xl bg-white p-4 shadow-card sm:p-5">
@@ -188,29 +194,30 @@ export default function AdminExpenses() {
             header: '',
             align: 'right',
             minWidth: 100,
-            render: (expense) => (
-              <span className="inline-flex gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditing(expense)
-                    setFormOpen(true)
-                  }}
-                  aria-label={`Edit ${expense.id}`}
-                  className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-sand-100 hover:text-navy-900"
-                >
-                  <Pencil size={16} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDeleting(expense)}
-                  aria-label={`Delete ${expense.id}`}
-                  className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-crimson-50 hover:text-crimson-600"
-                >
-                  <Trash2 size={16} />
-                </button>
-              </span>
-            ),
+            render: (expense) =>
+              readOnly ? null : (
+                <span className="inline-flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditing(expense)
+                      setFormOpen(true)
+                    }}
+                    aria-label={`Edit ${expense.id}`}
+                    className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-sand-100 hover:text-navy-900"
+                  >
+                    <Pencil size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleting(expense)}
+                    aria-label={`Delete ${expense.id}`}
+                    className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-crimson-50 hover:text-crimson-600"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </span>
+              ),
           },
         ]}
         rows={visible}

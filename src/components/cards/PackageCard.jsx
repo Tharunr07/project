@@ -40,6 +40,11 @@ export default function PackageCard({ pkg, compact = false, delay = 0 }) {
           <Badge tone="glass" size="sm" icon={MapPin}>
             {pkg.destination}
           </Badge>
+          {pkg.popular && (
+            <Badge tone="crimson" size="sm">
+              Popular
+            </Badge>
+          )}
           {pkg.mostBooked && (
             <Badge tone="brand" size="sm">
               Most Booked

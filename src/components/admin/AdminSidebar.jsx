@@ -2,14 +2,18 @@ import { X } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
 import { useAdminAuth } from '../../context/AdminAuthContext'
 import Logo from '../ui/Logo'
-import { NAV_SECTIONS } from './nav'
+import { navSectionsForRole } from './nav'
 
 /**
  * Admin navigation. Static on desktop (lg+), slide-in drawer on mobile —
  * `open`/`onClose` are driven by the hamburger in AdminHeader.
+ *
+ * Items are filtered by the signed-in role so staff never see catalogue links
+ * they cannot open, and testers never see the admin-only Company settings.
  */
 export default function AdminSidebar({ open, onClose }) {
-  const { user } = useAdminAuth()
+  const { user, role } = useAdminAuth()
+  const sections = navSectionsForRole(role)
 
   return (
     <>
@@ -43,7 +47,7 @@ export default function AdminSidebar({ open, onClose }) {
         </div>
 
         <nav className="admin-sidebar-scroll min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-          {NAV_SECTIONS.map((section) => (
+          {sections.map((section) => (
             <div key={section.label} className="mb-5">
               <p className="mb-2 px-3 text-[0.625rem] font-bold tracking-[0.18em] text-navy-500 uppercase">
                 {section.label}

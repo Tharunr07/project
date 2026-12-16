@@ -8,6 +8,7 @@ import {
 import { db } from '../config'
 import { useSubscription } from '../hooks'
 import { deleteImageByPath, deleteImageByUrl } from '../storage'
+import { deleteSupabaseImage } from '../../supabase/storage'
 
 /**
  * `reviews` collection service — PHASE 2C.
@@ -78,15 +79,31 @@ export async function updateReviewFields(id, fields) {
   }
 }
 
-/** Remove a review, then best-effort delete its uploaded avatar file. */
+/**
+ * Remove a review, then best-effort delete its uploaded avatar file.
+ * New uploads live in Supabase `photos`; legacy Firebase paths are tried only
+ * for old records so migrated reviews remain untouched until explicitly deleted.
+ */
 export async function deleteReview(review) {
   try {
     await deleteDocById(COLLECTION, review.id)
   } catch (error) {
     throw Object.assign(new Error('Could not delete the review.'), { cause: error })
   }
-  if (review.storagePath) await deleteImageByPath(review.storagePath).catch(() => {})
-  else await deleteImageByUrl(review.avatar).catch(() => {})
+  if (review.storagePath) {
+    const isSupabase =
+      review.storageBucket === 'photos' || String(review.storagePath).startsWith('photos/')
+    if (isSupabase) {
+      await deleteSupabaseImage(
+        review.storageBucket ?? 'photos',
+        review.storagePath,
+      ).catch(() => {})
+    } else {
+      await deleteImageByPath(review.storagePath).catch(() => {})
+    }
+  } else {
+    await deleteImageByUrl(review.avatar).catch(() => {})
+  }
 }
 
 /** Mean rating of a review list, rounded to one decimal (Phase 1 formula). */

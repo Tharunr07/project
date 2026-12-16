@@ -1,16 +1,24 @@
-import { Mail, MessagesSquare, Phone } from 'lucide-react'
+import { Mail, MessagesSquare, Phone, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { CellStack, DataTable } from '../../components/admin/DataTable'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
+import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import FilterPills from '../../components/ui/FilterPills'
 import Modal from '../../components/ui/Modal'
 import SearchInput from '../../components/ui/SearchInput'
 import SelectInput from '../../components/ui/SelectInput'
+import { useAdminAuth } from '../../context/AdminAuthContext'
 import { useToast } from '../../context/AdminToastContext'
 import { ENQUIRY_STATUSES, GROUP_TYPES } from '../../data/constants'
-import { telLink, whatsappLink } from '../../data/company'
-import { updateEnquiryFields, useEnquiries } from '../../firebase/collections/enquiries'
+import {
+  customerWhatsappLink,
+  deleteEnquiry,
+  enquiryReceivedAt,
+  enquiryStatus,
+  updateEnquiryFields,
+  useEnquiries,
+} from '../../firebase/collections/enquiries'
 import { formatDate, formatDateTime } from '../../utils/format'
 
 /** Seeded legacy rows carry ENQ-… ids; new submissions get AH-ENQ-… refs. */
@@ -18,6 +26,7 @@ const refOf = (enquiry) => enquiry.referenceNumber ?? enquiry.id
 
 export default function AdminEnquiries() {
   const toast = useToast()
+  const { readOnly, isAdmin } = useAdminAuth()
   const { rows, loading, error, reload } = useEnquiries()
 
   const [query, setQuery] = useState('')
@@ -25,6 +34,8 @@ export default function AdminEnquiries() {
   const [groupType, setGroupType] = useState('All')
   // The detail modal tracks an id; the live subscription keeps the object fresh.
   const [viewingId, setViewingId] = useState(null)
+  const [deleting, setDeleting] = useState(null)
+  const [deleteSaving, setDeleteSaving] = useState(false)
 
   const viewing = useMemo(
     () => rows.find((row) => row.id === viewingId) ?? null,
@@ -37,7 +48,7 @@ export default function AdminEnquiries() {
       ...ENQUIRY_STATUSES.map((name) => ({
         value: name,
         label: name,
-        count: rows.filter((enquiry) => enquiry.status === name).length,
+        count: rows.filter((enquiry) => enquiryStatus(enquiry) === name).length,
       })),
     ],
     [rows],
@@ -47,7 +58,7 @@ export default function AdminEnquiries() {
     const term = query.trim().toLowerCase()
     return rows
       .filter((enquiry) => {
-        const matchesStatus = status === 'All' || enquiry.status === status
+        const matchesStatus = status === 'All' || enquiryStatus(enquiry) === status
         const matchesGroup = groupType === 'All' || enquiry.groupType === groupType
         const matchesTerm =
           !term ||
@@ -64,11 +75,12 @@ export default function AdminEnquiries() {
             .includes(term)
         return matchesStatus && matchesGroup && matchesTerm
       })
-      .sort((a, b) => String(b.receivedAt ?? '').localeCompare(String(a.receivedAt ?? '')))
+      .sort((a, b) => enquiryReceivedAt(b).localeCompare(enquiryReceivedAt(a)))
   }, [rows, query, status, groupType])
 
   /** Persist to Firestore — the live subscription refreshes table and modal. */
   const setStatusFor = (enquiry, nextStatus) => {
+    if (readOnly) return
     updateEnquiryFields(enquiry.id, { status: nextStatus })
       .then(() => toast(`${refOf(enquiry)} marked ${nextStatus}`, 'info'))
       .catch((err) => toast(err.message ?? 'Could not update the status', 'error'))
@@ -76,11 +88,42 @@ export default function AdminEnquiries() {
 
   /** Assignee commits on blur / Enter rather than on every keystroke. */
   const commitAssignee = (value) => {
+    if (readOnly) return
     const next = value.trim() || null
     if ((viewing?.assignedTo ?? null) === next) return
     updateEnquiryFields(viewing.id, { assignedTo: next })
       .then(() => toast(`Assignee updated for ${refOf(viewing)}`, 'info'))
       .catch((err) => toast(err.message ?? 'Could not save the assignee', 'error'))
+  }
+
+  /** Internal notes commit on blur / Enter rather than on every keystroke. */
+  const commitNotes = (value) => {
+    if (readOnly) return
+    const next = value.trim() || null
+    if ((viewing?.internalNotes ?? null) === next) return
+    updateEnquiryFields(viewing.id, { internalNotes: next })
+      .then(() => toast(`Notes saved for ${refOf(viewing)}`, 'info'))
+      .catch((err) => toast(err.message ?? 'Could not save the notes', 'error'))
+  }
+
+  /**
+   * Permanent deletion — Admin only. The button is rendered only for Admin,
+   * this handler re-checks, and firestore.rules (`allow delete: if isAdmin()`)
+   * independently denies Staff/Tester/anonymous deletes. The live
+   * subscription removes the row and updates counts automatically.
+   */
+  const confirmDelete = async () => {
+    if (!deleting || deleteSaving || !isAdmin) return
+    setDeleteSaving(true)
+    try {
+      await deleteEnquiry(deleting.id)
+      toast(`Enquiry ${refOf(deleting)} deleted`, 'info')
+      setDeleting(null)
+    } catch (err) {
+      toast(err.message ?? 'Could not delete the enquiry', 'error')
+    } finally {
+      setDeleteSaving(false)
+    }
   }
 
   const hasFilters = query.trim() !== '' || status !== 'All' || groupType !== 'All'
@@ -92,7 +135,7 @@ export default function AdminEnquiries() {
           <span className="font-extrabold text-navy-900">{visible.length}</span> of {rows.length}{' '}
           enquiries
         </p>
-        {viewing && (
+        {viewing && !readOnly && (
           <p className="hidden text-xs font-semibold text-navy-400 sm:block">
             Tip: update the status from inside an enquiry — it feeds the funnel report.
           </p>
@@ -129,58 +172,80 @@ export default function AdminEnquiries() {
       </div>
 
       <DataTable
-        minWidth={960}
+        minWidth={1080}
+        showScrollbar
         columns={[
           {
             key: 'id',
-            header: 'Enquiry',
-            minWidth: 180,
+            header: 'Enquiry ID',
+            minWidth: 160,
             emphasis: true,
-            render: (enquiry) => (
-              <CellStack primary={refOf(enquiry)} secondary={formatDateTime(enquiry.receivedAt)} />
-            ),
+            render: (enquiry) => refOf(enquiry),
+          },
+          {
+            key: 'submitted',
+            header: 'Submitted',
+            minWidth: 160,
+            render: (enquiry) => formatDateTime(enquiryReceivedAt(enquiry)),
           },
           {
             key: 'name',
             header: 'Customer',
-            minWidth: 210,
+            minWidth: 200,
             render: (enquiry) => (
-              <CellStack primary={enquiry.name} secondary={`${enquiry.travellers} pax · ${formatDate(enquiry.travelDate)}`} />
+              <CellStack primary={enquiry.name} secondary={enquiry.phone} />
             ),
           },
           {
             key: 'destination',
-            header: 'Destination · package',
-            minWidth: 230,
-            render: (enquiry) => (
-              <CellStack primary={enquiry.destination} secondary={enquiry.packageName} />
-            ),
+            header: 'Destination',
+            minWidth: 140,
+            render: (enquiry) => enquiry.destination,
           },
           {
-            key: 'groupType',
-            header: 'Group',
+            key: 'packageName',
+            header: 'Package',
+            minWidth: 180,
+            render: (enquiry) => enquiry.packageName,
+          },
+          {
+            key: 'travellers',
+            header: 'Travellers',
             align: 'center',
-            render: (enquiry) => <Badge tone="navy" size="xs">{enquiry.groupType}</Badge>,
+            render: (enquiry) => `${enquiry.travellers} pax`,
           },
           {
-            key: 'assignedTo',
-            header: 'Assigned',
-            render: (enquiry) => enquiry.assignedTo ?? <span className="text-navy-300">Unassigned</span>,
+            key: 'travelDate',
+            header: 'Travel Date',
+            render: (enquiry) => formatDate(enquiry.travelDate),
           },
           {
             key: 'status',
             header: 'Status',
             align: 'center',
-            render: (enquiry) => <Badge status={enquiry.status} dot />,
+            render: (enquiry) => <Badge status={enquiryStatus(enquiry)} dot />,
           },
           {
             key: 'actions',
-            header: '',
+            header: 'Action',
             align: 'right',
             render: (enquiry) => (
-              <Button variant="outline" size="xs" onClick={() => setViewingId(enquiry.id)}>
-                Open
-              </Button>
+              <span className="inline-flex items-center gap-2">
+                <Button variant="outline" size="xs" onClick={() => setViewingId(enquiry.id)}>
+                  View details
+                </Button>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setDeleting(enquiry)}
+                    aria-label={`Delete ${refOf(enquiry)}`}
+                    title="Delete enquiry"
+                    className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-crimson-50 hover:text-crimson-600"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                )}
+              </span>
             ),
           },
         ]}
@@ -212,13 +277,30 @@ export default function AdminEnquiries() {
         }
       />
 
+      <ConfirmDialog
+        open={Boolean(deleting)}
+        onCancel={() => {
+          if (!deleteSaving) setDeleting(null)
+        }}
+        onConfirm={confirmDelete}
+        title="Delete Enquiry?"
+        message="Are you sure you want to permanently delete this enquiry? This action cannot be undone."
+        detail={
+          deleting
+            ? `${refOf(deleting)} — ${deleting.name} (${deleting.destination}) will be permanently removed from Firestore.`
+            : undefined
+        }
+        confirmLabel="Permanently Delete"
+        loading={deleteSaving}
+      />
+
       {/* Detail modal — `viewing` derives from live rows, so edits reflect instantly */}
       <Modal
         open={Boolean(viewing)}
         onClose={() => setViewingId(null)}
         size="lg"
         title={`Enquiry ${viewing ? refOf(viewing) : ''}`}
-        description={viewing && `Received ${formatDateTime(viewing.receivedAt)}`}
+        description={viewing && `Received ${formatDateTime(enquiryReceivedAt(viewing))}`}
       >
         {viewing && (
           <div className="grid gap-6 sm:grid-cols-2">
@@ -243,14 +325,14 @@ export default function AdminEnquiries() {
 
               <div className="flex flex-wrap gap-2 pt-1">
                 <Button
-                  href={whatsappLink(`Hi ${viewing.name.split(' ')[0]}, regarding your Avengers Holidays enquiry ${refOf(viewing)} for ${viewing.destination}.`)}
+                  href={customerWhatsappLink(viewing.phone, `Hi ${viewing.name.split(' ')[0]}, regarding your Avengers Holidays enquiry for ${viewing.destination}. How can we assist you further with your travel plans?`)}
                   variant="whatsapp"
                   size="xs"
                 >
-                  WhatsApp
+                  WhatsApp customer
                 </Button>
-                <Button href={telLink} variant="dark" size="xs">
-                  Call now
+                <Button href={`tel:${String(viewing.phone).replace(/\s/g, '')}`} variant="dark" size="xs">
+                  Call customer
                 </Button>
               </div>
 
@@ -281,34 +363,93 @@ export default function AdminEnquiries() {
                 </blockquote>
               </div>
 
-              <SelectInput
-                id="enq-status-update"
-                label="Enquiry status"
-                value={viewing.status}
-                onChange={(event) => setStatusFor(viewing, event.target.value)}
-                options={ENQUIRY_STATUSES}
-              />
+              {readOnly ? (
+                <dl className="grid gap-3 rounded-2xl bg-sand-50 p-4 text-sm ring-1 ring-inset ring-sand-200">
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="text-navy-400">Status</dt>
+                    <dd>
+                      <Badge status={enquiryStatus(viewing)} dot />
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="text-navy-400">Assigned to</dt>
+                    <dd className="font-bold text-navy-900">
+                      {viewing.assignedTo || 'Unassigned'}
+                    </dd>
+                  </div>
+                  {viewing.internalNotes && (
+                    <div>
+                      <dt className="text-navy-400">Internal notes</dt>
+                      <dd className="mt-1 font-medium whitespace-pre-line text-navy-900">
+                        {viewing.internalNotes}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              ) : (
+                <>
+                  <SelectInput
+                    id="enq-status-update"
+                    label="Enquiry status"
+                    value={enquiryStatus(viewing)}
+                    onChange={(event) => setStatusFor(viewing, event.target.value)}
+                    // Converted is no longer selectable for new transitions,
+                    // but historical Converted enquiries keep displaying it
+                    // (shown disabled as the current value). The shared
+                    // ENQUIRY_STATUSES constant and filter pills are unchanged.
+                    options={ENQUIRY_STATUSES.filter(
+                      (name) => name !== 'Converted' || enquiryStatus(viewing) === 'Converted',
+                    ).map((name) => ({
+                      value: name,
+                      label: name,
+                      disabled: name === 'Converted',
+                    }))}
+                  />
 
-              <label className="block">
-                <span className="mb-1.5 block text-[0.8125rem] font-semibold text-navy-800">Assigned to</span>
-                <input
-                  key={viewing.id}
-                  type="text"
-                  defaultValue={viewing.assignedTo ?? ''}
-                  onBlur={(event) => commitAssignee(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault()
-                      event.currentTarget.blur()
-                    }
-                  }}
-                  placeholder="e.g. Priya (Sales)"
-                  className="h-11 w-full rounded-xl border border-sand-300 bg-white px-3.5 text-sm font-medium text-navy-900 placeholder:text-navy-300 focus:border-navy-500 focus:ring-2 focus:ring-navy-200 focus:outline-none"
-                />
-                <span className="mt-1.5 block text-xs text-navy-400">
-                  Saves when you click away or press Enter.
-                </span>
-              </label>
+                  <label className="block">
+                    <span className="mb-1.5 block text-[0.8125rem] font-semibold text-navy-800">Assigned to</span>
+                    <input
+                      key={viewing.id}
+                      type="text"
+                      defaultValue={viewing.assignedTo ?? ''}
+                      onBlur={(event) => commitAssignee(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                          event.preventDefault()
+                          event.currentTarget.blur()
+                        }
+                      }}
+                      placeholder="e.g. Priya (Sales)"
+                      className="h-11 w-full rounded-xl border border-sand-300 bg-white px-3.5 text-sm font-medium text-navy-900 placeholder:text-navy-300 focus:border-navy-500 focus:ring-2 focus:ring-navy-200 focus:outline-none"
+                    />
+                    <span className="mt-1.5 block text-xs text-navy-400">
+                      Saves when you click away or press Enter.
+                    </span>
+                  </label>
+
+                  <label className="block">
+                    <span className="mb-1.5 block text-[0.8125rem] font-semibold text-navy-800">Internal notes</span>
+                    <textarea
+                      key={viewing.id}
+                      defaultValue={viewing.internalNotes ?? ''}
+                      onBlur={(event) => commitNotes(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+                          event.preventDefault()
+                          event.currentTarget.blur()
+                        }
+                      }}
+                      rows={3}
+                      maxLength={2000}
+                      placeholder="Notes for the team only — never shown to the customer."
+                      className="w-full rounded-xl border border-sand-300 bg-white px-3.5 py-3 text-sm font-medium text-navy-900 placeholder:text-navy-300 focus:border-navy-500 focus:ring-2 focus:ring-navy-200 focus:outline-none"
+                    />
+                    <span className="mt-1.5 block text-xs text-navy-400">
+                      Saves when you click away (Ctrl/Cmd+Enter also works).
+                    </span>
+                  </label>
+                </>
+              )}
             </section>
           </div>
         )}

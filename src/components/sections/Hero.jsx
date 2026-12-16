@@ -16,9 +16,16 @@ import SmartImage from '../ui/SmartImage'
 
 const SIZES = {
   full: 'min-h-[38rem] py-28 sm:min-h-[42rem] lg:min-h-[92svh] lg:py-32',
-  listing: 'min-h-[28rem] py-24 sm:min-h-[34rem] lg:min-h-[60svh] lg:py-28',
-  detail: 'min-h-[26rem] py-24 sm:min-h-[32rem] lg:py-28',
-  page: 'min-h-[18rem] py-20 sm:min-h-[22rem] lg:py-24',
+  // Content-driven heights: min-heights and bottom padding trimmed so the
+  // hero ends shortly after the description (no large blank area below).
+  // Top padding is unchanged per breakpoint, preserving breadcrumb clearance.
+  listing: 'min-h-[20rem] pt-24 pb-8 sm:min-h-[24rem] sm:pt-28 sm:pb-10 lg:min-h-[26rem] lg:pt-28 lg:pb-10',
+  detail: 'min-h-[19rem] pt-24 pb-8 sm:min-h-[24rem] sm:pt-28 sm:pb-10 lg:pt-28 lg:pb-12',
+  // Packages listing only: ~25% shorter than `detail` (less bottom padding
+  // and min-height) so the heading/description sit tighter to the fold.
+  // Detail pages keep using `detail` above — unchanged.
+  packages: 'min-h-[18rem] pt-24 pb-4 sm:min-h-[21rem] sm:pt-28 sm:pb-10 lg:min-h-[21rem] lg:pt-28 lg:pb-12',
+  page: 'min-h-[15rem] pt-20 pb-8 sm:min-h-[17rem] sm:pt-24 sm:pb-10 lg:min-h-[17rem] lg:pt-24 lg:pb-10',
 }
 
 /** Visual cadence — a crossfade fires only on ticks where the target is ready. */
@@ -29,12 +36,13 @@ const VALVE_TICKS = Math.round(15000 / TICK_MS)
 export default function Hero({
   image,
   images,
-  eyebrow,
   title,
   lead,
   size = 'page',
+  titleSize = 'default',
   align = 'left',
   breadcrumb,
+  breadcrumbClassName = '',
   meta,
   actions,
   children,
@@ -161,7 +169,7 @@ export default function Hero({
           {breadcrumb && breadcrumb.length > 0 && (
             <nav
               aria-label="Breadcrumb"
-              className={`mb-6 animate-fade-in ${centered ? 'flex justify-center' : ''}`}
+              className={`mb-6 animate-fade-in ${size === 'page' ? 'mt-10 sm:mt-12' : size === 'detail' || size === 'packages' ? 'mt-4 sm:mt-6' : 'mt-6 sm:mt-8'} ${centered ? 'flex justify-center' : ''} ${breadcrumbClassName}`}
             >
               <ol className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] font-medium text-navy-200">
                 {breadcrumb.map((crumb, index) => (
@@ -182,22 +190,17 @@ export default function Hero({
             </nav>
           )}
 
-          {eyebrow && (
-            <p
-              className={`mb-5 inline-flex animate-fade-up items-center gap-2.5 rounded-full bg-white/10 py-2 pr-4 pl-3 text-xs font-bold tracking-[0.16em] text-bone-200 uppercase ring-1 ring-inset ring-white/20 backdrop-blur-sm`}
-            >
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-brand-500" />
-              {eyebrow}
-            </p>
-          )}
-
           <h1
             className={`animate-fade-up text-balance text-white ${
-              size === 'full'
-                ? 'text-[2.5rem] leading-[1.05] sm:text-6xl lg:text-[4.25rem]'
-                : size === 'detail'
-                  ? 'text-4xl leading-[1.08] sm:text-5xl lg:text-[3.5rem]'
-                  : 'text-[2rem] leading-[1.1] sm:text-4xl lg:text-5xl'
+              titleSize === 'compact'
+                ? 'text-[1.7rem] leading-[1.12] sm:text-3xl lg:text-[2.5rem]'
+                : titleSize === 'slight'
+                  ? 'text-[1.875rem] leading-[1.12] sm:text-[2.125rem] lg:text-[2.75rem]'
+                  : size === 'full'
+                    ? 'text-[2.5rem] leading-[1.05] sm:text-6xl lg:text-[4.25rem]'
+                    : size === 'detail'
+                      ? 'text-4xl leading-[1.08] sm:text-5xl lg:text-[3.5rem]'
+                      : 'text-[2rem] leading-[1.1] sm:text-4xl lg:text-5xl'
             }`}
             style={{ animationDelay: '80ms' }}
           >

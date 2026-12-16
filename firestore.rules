@@ -1,25 +1,31 @@
 rules_version = '2';
 
-// Avengers Holidays — production Firestore rules (PHASE 2E).
+// Avengers Holidays — production Firestore rules.
 //
 // Security model:
 //   PUBLIC (unauthenticated):
 //     • READ published-only packages, destinations, gallery, reviews
 //     • READ the company profile document
-//     • CREATE enquiries only (never read/update/delete)
+//     • READ active FAQs / route stops / happy clients
+//     • CREATE enquiries only, from an allow-listed set of customer fields
+//   TESTER (active users/{uid}.role == "tester"):
+//     • READ-ONLY access to operational modules and catalogue data
+//     • EVERY create / update / delete is denied below
 //   STAFF + ADMIN (active users/{uid} documents):
-//     • Full CRUD on trips, expenses, bills
-//     • Manage gallery and reviews
-//     • Read/write their own enquiries workflow (no delete)
+//     • Full CRUD on trips, expenses, gallery, reviews, FAQs, route stops,
+//       happy clients
+//     • Manage the enquiry workflow (no delete)
+//     • Read/write bills through the guarded lifecycle below
 //   ADMIN ONLY:
 //     • Write/delete catalogue content (packages, destinations, company)
 //     • Delete enquiries
 //     • Read all user records
 //
 // Role is NEVER inferred from "request.auth != null" — it always comes from
-// the caller's users/{uid} document (role: "admin" | "staff", active != false).
-// That collection has NO client writes at all: accounts are managed in the
-// Firebase Console, so privilege escalation from the frontend is impossible.
+// the caller's users/{uid} document (role: "admin" | "staff" | "tester",
+// active != false). That collection has NO client writes at all: accounts are
+// managed in the Firebase Console, so privilege escalation from the frontend
+// is impossible.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -50,8 +56,18 @@ service cloud.firestore {
       return isActiveUser() && userData().role == 'staff';
     }
 
-    /** Any active team member (admin OR staff). */
+    /** Read-only portal account. NEVER use this in a write allow rule. */
+    function isTester() {
+      return isActiveUser() && userData().role == 'tester';
+    }
+
+    /** Any active team member (admin, staff OR tester) — read rules only. */
     function isTeamMember() {
+      return isAdmin() || isStaff() || isTester();
+    }
+
+    /** Accounts allowed to mutate operational data. Testers are excluded. */
+    function isWriter() {
       return isAdmin() || isStaff();
     }
 
@@ -79,62 +95,65 @@ service cloud.firestore {
     }
 
     match /company/{docId} {
-      allow get, list: if true; // public contact information
+      allow get, list: if true; // public contact information / invoice GSTIN
       allow create, update, delete: if isAdmin();
     }
 
-    /* ── Media & social proof (staff-manageable) ─────────────────────── */
+    /* ── Media & social proof (staff-manageable, tester read-only) ───── */
 
     match /gallery/{itemId} {
       allow get, list: if isTeamMember();
       allow get, list: if resource.data.published == true;
-      allow create, update, delete: if isTeamMember();
+      allow create, update, delete: if isWriter();
     }
 
     match /reviews/{reviewId} {
       allow get, list: if isTeamMember();
       allow get, list: if resource.data.published == true;
-      allow create, update, delete: if isTeamMember();
+      allow create, update, delete: if isWriter();
     }
 
     /* ── FAQs ──────────────────────────────────────────────────────────── */
-    // Team members have full CRUD for admin management.
-    // Public can list all FAQs (the Home page displays them; the admin
-    // subscription fetches the full set regardless of isActive).
 
     match /faqs/{faqId} {
       allow get, list: if isTeamMember();
       allow get, list: if true;
-      allow create, update, delete: if isTeamMember();
+      allow create, update, delete: if isWriter();
     }
 
     /* ── Route Destinations ──────────────────────────────────────────── */
-    // Team members have full CRUD for the South India by Road section.
-    // Public can list active stops for the Home page journey section.
 
     match /routeDestinations/{stopId} {
       allow get, list: if isTeamMember();
       allow get, list: if true;
-      allow create, update, delete: if isTeamMember();
+      allow create, update, delete: if isWriter();
     }
 
     /* ── Happy Clients ─────────────────────────────────────────────── */
-    // Team members have full CRUD for Home Page marquee testimonials.
-    // Public can list active happy clients only.
 
     match /happyClients/{clientId} {
       allow get, list: if isTeamMember();
       allow get, list: if resource.data.isActive == true;
-      allow create, update, delete: if isTeamMember();
+      allow create, update, delete: if isWriter();
     }
 
     /* ── Enquiries ───────────────────────────────────────────────────── */
-    // Visitors may SUBMIT an enquiry and nothing else. The customer fields
-    // are validated for type and size so the open form cannot be abused as a
-    // free-form database write.
+    // Visitors may SUBMIT an enquiry and nothing else. The public payload is
+    // allow-listed: internal workflow fields (assignedTo, receivedAt,
+    // internalNotes) and any future internal field are rejected outright.
+    // The single workflow field a visitor may set is status == "New" —
+    // exactly that value, never Converted/Closed/etc.
 
     match /enquiries/{enquiryId} {
-      allow create: if request.resource.data.size() < 10240
+      allow create: if request.resource.data.keys().hasOnly([
+          'name', 'phone', 'email', 'destination', 'packageName', 'travelDate',
+          'travellers', 'days', 'groupType', 'requirements',
+          'status', 'referenceNumber', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.status == 'New'
+        && !('assignedTo' in request.resource.data)
+        && !('receivedAt' in request.resource.data)
+        && request.resource.data.size() < 10240
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120
         && request.resource.data.phone is string
@@ -152,26 +171,125 @@ service cloud.firestore {
         && request.resource.data.days >= 1 && request.resource.data.days <= 30
         && request.resource.data.groupType is string
         && request.resource.data.groupType.size() <= 40
-        && (!('requirements' in request.resource.data) || request.resource.data.requirements is string);
+        && (!('requirements' in request.resource.data) || (request.resource.data.requirements is string
+          && request.resource.data.requirements.size() <= 2000))
+        && request.resource.data.referenceNumber is string
+        && request.resource.data.referenceNumber.matches('^AH-ENQ-[0-9]{4}-[A-Z0-9]{4}$')
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
 
-      allow get, list, update: if isTeamMember();
+      allow get, list: if isTeamMember();
+      allow update: if isWriter()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'assignedTo', 'internalNotes', 'updatedAt'
+        ])
+        && (!('status' in request.resource.data)
+          || request.resource.data.status in ['New', 'Contacted', 'Quoted', 'Converted', 'Closed'])
+        && (!('internalNotes' in request.resource.data)
+          || request.resource.data.internalNotes == null
+          || (request.resource.data.internalNotes is string
+            && request.resource.data.internalNotes.size() <= 2000))
+        && (!('assignedTo' in request.resource.data)
+          || request.resource.data.assignedTo == null
+          || (request.resource.data.assignedTo is string
+            && request.resource.data.assignedTo.size() <= 120));
       allow delete: if isAdmin();
     }
 
     /* ── Operations ledger ───────────────────────────────────────────── */
     // Never publicly readable. Historical prices live on these documents —
-    // they must stay behind authentication.
+    // they must stay behind authentication. Testers can read, never write.
 
     match /trips/{tripId} {
-      allow read, write: if isTeamMember();
+      allow get, list: if isTeamMember();
+      allow create, update, delete: if isWriter();
     }
 
     match /expenses/{expenseId} {
-      allow read, write: if isTeamMember();
+      allow get, list: if isTeamMember();
+      allow create, update, delete: if isWriter();
     }
 
+    /* ── Bills ────────────────────────────────────────────────────────── */
+    //
+    // Lifecycle map (authoritative; the UI repeats the same checks):
+    //   Draft     → Draft (edit) | Issued | delete
+    //   Issued    → Paid | Cancelled (void, reason + audit required)
+    //   Paid      → Cancelled (void, reason + audit required)
+    //   Cancelled → terminal
+    //
+    // Issued and Paid records are otherwise immutable, so historical GST
+    // snapshots can never be silently rewritten or deleted.
+
     match /bills/{billId} {
-      allow read, write: if isTeamMember();
+      allow get, list: if isTeamMember();
+
+      allow create: if isWriter()
+        && billId.matches('^AH-[0-9]{4}-[0-9]{2}-[0-9]{4}$')
+        && request.resource.data.billNumber is string
+        && request.resource.data.billNumber.matches('^AH/[0-9]{4}-[0-9]{2}/[0-9]{4}$')
+        && billId == request.resource.data.billNumber.replace('/', '-')
+        && request.resource.data.status == 'Draft'
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() > 0
+        && request.resource.data.customerName.size() <= 200
+        && request.resource.data.date is string
+        && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp
+        && !('voidedAt' in request.resource.data)
+        && !('voidedBy' in request.resource.data)
+        && !('voidReason' in request.resource.data);
+
+      allow update: if isWriter() && (
+        // Draft edits keep the allocated number and creation timestamp.
+        (resource.data.status == 'Draft'
+          && request.resource.data.status == 'Draft'
+          && request.resource.data.billNumber == resource.data.billNumber
+          && request.resource.data.createdAt == resource.data.createdAt)
+        ||
+        // Draft → Issued
+        (resource.data.status == 'Draft'
+          && request.resource.data.status == 'Issued'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
+        ||
+        // Issued → Paid
+        (resource.data.status == 'Issued'
+          && request.resource.data.status == 'Paid'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
+        ||
+        // Issued/Paid → Cancelled with a mandatory, auditable void record.
+        ((resource.data.status == 'Issued' || resource.data.status == 'Paid')
+          && request.resource.data.status == 'Cancelled'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'voidReason', 'voidedAt', 'voidedBy', 'updatedAt'
+          ])
+          && request.resource.data.voidReason is string
+          && request.resource.data.voidReason.size() >= 4
+          && request.resource.data.voidReason.size() <= 500
+          && request.resource.data.voidedBy == request.auth.uid
+          && request.resource.data.voidedAt is timestamp)
+      );
+
+      allow delete: if isWriter() && resource.data.status == 'Draft';
+    }
+
+    /* ── Bill-number counter ─────────────────────────────────────────── */
+    // The counter is incremented inside the same transaction that creates a
+    // bill. Only the increment-by-one update is accepted, so a client cannot
+    // move the sequence backwards or jump it arbitrarily.
+
+    match /counters/{counterId} {
+      allow get, list: if isWriter();
+      allow create: if isWriter()
+        && counterId == 'billNumbers'
+        && request.resource.data.next is int
+        && request.resource.data.next >= 1;
+      allow update: if isWriter()
+        && counterId == 'billNumbers'
+        && request.resource.data.next is int
+        && request.resource.data.next == resource.data.next + 1;
+      allow delete: if false;
     }
 
     /* ── Users & roles ───────────────────────────────────────────────── */

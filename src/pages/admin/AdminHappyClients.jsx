@@ -8,6 +8,7 @@ import FormInput from '../../components/ui/FormInput'
 import Modal from '../../components/ui/Modal'
 import SelectInput from '../../components/ui/SelectInput'
 import SmartImage from '../../components/ui/SmartImage'
+import { useAdminAuth } from '../../context/AdminAuthContext'
 import { useToast } from '../../context/AdminToastContext'
 import { deleteSupabaseImage } from '../../supabase/storage'
 import {
@@ -30,6 +31,7 @@ const blankForm = () => ({
 
 export default function AdminHappyClients() {
   const toast = useToast()
+  const { readOnly } = useAdminAuth()
   const { rows, loading, error, reload } = useHappyClients()
 
   if (import.meta.env.DEV) {
@@ -103,12 +105,14 @@ export default function AdminHappyClients() {
   }
 
   const toggleActive = (client) => {
+    if (readOnly) return
     updateHappyClientFields(client.id, { isActive: !client.isActive })
       .then(() => toast(`Happy Client ${client.isActive ? 'deactivated' : 'activated'}`, 'info'))
       .catch((err) => toast(err.message ?? 'Could not update', 'error'))
   }
 
   const remove = async () => {
+    if (readOnly) return
     const target = deleting
     try {
       // Best-effort cleanup of uploaded Supabase images only.
@@ -132,6 +136,7 @@ export default function AdminHappyClients() {
   const activeCount = useMemo(() => rows.filter((r) => r.isActive).length, [rows])
 
   const handleSeed = async () => {
+    if (readOnly) return
     setSeeding(true)
     try {
       const count = await seedHappyClients()
@@ -150,17 +155,19 @@ export default function AdminHappyClients() {
           <span className="font-extrabold text-navy-900">{activeCount}</span>{' '}
           active of {rows.length} total
         </p>
-        <Button
-          variant="primary"
-          size="sm"
-          icon={Plus}
-          onClick={() => {
-            setEditing(null)
-            setFormOpen(true)
-          }}
-        >
-          Add Happy Client
-        </Button>
+        {!readOnly && (
+          <Button
+            variant="primary"
+            size="sm"
+            icon={Plus}
+            onClick={() => {
+              setEditing(null)
+              setFormOpen(true)
+            }}
+          >
+            Add Happy Client
+          </Button>
+        )}
       </div>
 
       {rows.length > 0 && (
@@ -180,7 +187,7 @@ export default function AdminHappyClients() {
       ) : error ? (
         <ErrorPanel onRetry={reload} />
       ) : rows.length === 0 ? (
-        <EmptyState onSeed={handleSeed} seeding={seeding} />
+        <EmptyState onSeed={readOnly ? null : handleSeed} seeding={seeding} />
       ) : (
         <ul className="space-y-px overflow-hidden rounded-3xl bg-sand-200 ring-1 ring-inset ring-sand-200">
           {visible.map((client) => (
@@ -212,39 +219,47 @@ export default function AdminHappyClients() {
               </div>
 
               {/* Status */}
-              <button
-                type="button"
-                onClick={() => toggleActive(client)}
-                className="cursor-pointer"
-                title={`Click to ${client.isActive ? 'deactivate' : 'activate'}`}
-              >
+              {readOnly ? (
                 <Badge tone={client.isActive ? 'green' : 'crimson'} dot>
                   {client.isActive ? 'ACTIVE' : 'INACTIVE'}
                 </Badge>
-              </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => toggleActive(client)}
+                  className="cursor-pointer"
+                  title={`Click to ${client.isActive ? 'deactivate' : 'activate'}`}
+                >
+                  <Badge tone={client.isActive ? 'green' : 'crimson'} dot>
+                    {client.isActive ? 'ACTIVE' : 'INACTIVE'}
+                  </Badge>
+                </button>
+              )}
 
               {/* Actions */}
-              <span className="inline-flex gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditing(client)
-                    setFormOpen(true)
-                  }}
-                  aria-label={`Edit ${client.organizationName}`}
-                  className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-sand-100 hover:text-navy-900"
-                >
-                  <Pencil size={16} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDeleting(client)}
-                  aria-label={`Delete ${client.organizationName}`}
-                  className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-crimson-50 hover:text-crimson-600"
-                >
-                  <Trash2 size={16} />
-                </button>
-              </span>
+              {!readOnly && (
+                <span className="inline-flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditing(client)
+                      setFormOpen(true)
+                    }}
+                    aria-label={`Edit ${client.organizationName}`}
+                    className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-sand-100 hover:text-navy-900"
+                  >
+                    <Pencil size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleting(client)}
+                    aria-label={`Delete ${client.organizationName}`}
+                    className="grid size-9 cursor-pointer place-content-center rounded-xl text-navy-400 transition-colors hover:bg-crimson-50 hover:text-crimson-600"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </span>
+              )}
             </li>
           ))}
         </ul>
@@ -398,14 +413,18 @@ function EmptyState({ onSeed, seeding }) {
       <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-navy-500">
         Add institutional testimonials that will appear in the Home Page marquee carousel.
       </p>
-      <div className="mt-6 flex items-center justify-center gap-3">
-        <Button variant="primary" size="sm" icon={Plus} onClick={onSeed} loading={seeding} disabled={seeding}>
-          {seeding ? 'Loading…' : 'Load demo data'}
-        </Button>
-      </div>
-      <p className="mt-3 text-[0.6875rem] text-navy-400">
-        Demo / placeholder data — replace with real testimonials from Admin.
-      </p>
+      {onSeed && (
+        <div className="mt-6 flex items-center justify-center gap-3">
+          <Button variant="primary" size="sm" icon={Plus} onClick={onSeed} loading={seeding} disabled={seeding}>
+            {seeding ? 'Loading…' : 'Load demo data'}
+          </Button>
+        </div>
+      )}
+      {onSeed && (
+        <p className="mt-3 text-[0.6875rem] text-navy-400">
+          Demo / placeholder data — replace with real testimonials from Admin.
+        </p>
+      )}
     </div>
   )
 }

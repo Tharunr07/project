@@ -1,6 +1,6 @@
 import { company } from '../../data/company'
-import { deriveBillTotals } from '../../data/bills'
-import { formatCurrency, formatDate, amountInWords } from '../../utils/format'
+import { GST_TYPE_INTER, deriveBillTotals, formatGstRate } from '../../data/bills'
+import { formatCurrencyPrecise, formatDate, amountInWords } from '../../utils/format'
 
 function displayOrNil(value) {
   if (value == null) return 'Nil'
@@ -10,14 +10,22 @@ function displayOrNil(value) {
 
 export default function BillPreview({ bill }) {
   const totals = deriveBillTotals(bill)
-  const CGST_RATE = 9
-  const SGST_RATE = 9
-  const taxableTotal = totals.subtotal + totals.extras
-  const cgstAmount = Math.round(taxableTotal * CGST_RATE / 100)
-  const sgstAmount = Math.round(taxableTotal * SGST_RATE / 100)
-  const totalGst = cgstAmount + sgstAmount
-  const grandTotal = taxableTotal - totals.discount + totalGst
-  const balanceDue = grandTotal - totals.advancePaid
+  const gstEnabled = totals.gstEnabled
+  const isInterState = totals.gstType === GST_TYPE_INTER
+  const gstRate = formatGstRate(totals.gstRate)
+  const halfGstRate = formatGstRate(totals.gstRate / 2)
+  const sellerGstin = String(bill.sellerGstin ?? '').trim()
+  const customerGstin = String(bill.customerGstin ?? '').trim()
+  const billNumber = bill.billNumber ?? bill.id
+  // A voided invoice must never look like a valid tax invoice when printed
+  // or downloaded — cancellations are stamped VOID with the recorded reason.
+  const isVoided = bill.status === 'Cancelled'
+  const voidReason = String(bill.voidReason ?? '').trim()
+  const voidedDate = bill.voidedAt?.toDate
+    ? bill.voidedAt.toDate()
+    : bill.voidedAt
+      ? new Date(bill.voidedAt)
+      : null
 
   const lineItems = [
     {
@@ -28,7 +36,7 @@ export default function BillPreview({ bill }) {
       taxable: totals.subtotal,
     },
     ...(bill.extraCharges || []).map((charge, idx) => {
-      const amt = Number(charge.amount) || 0
+      const amt = Math.max(0, Number(charge.amount) || 0)
       return {
         sno: idx + 2,
         description: `${charge.label}\nAdd-on`,
@@ -52,17 +60,22 @@ export default function BillPreview({ bill }) {
                 {company.address.line1}, {company.address.line2},<br />
                 {company.address.city} – {company.address.pincode} · {company.phonePrimary}
               </p>
-              <p className="mt-1.5 text-xs text-black">GST NO: {company.gstin}</p>
+              {gstEnabled && sellerGstin && (
+                <p className="mt-1.5 text-xs text-black">GSTIN: {sellerGstin}</p>
+              )}
               <p className="mt-1.5 text-xs break-all text-black">Email ID: {company.emailGeneral}</p>
             </div>
             <div className="flex h-full flex-col text-right">
-              <h1 className="border-b border-black px-5 py-3 text-2xl font-extrabold tracking-tight uppercase">Invoice</h1>
+              <h1 className="border-b border-black px-5 py-3 text-2xl font-extrabold tracking-tight uppercase">
+                {gstEnabled ? 'Tax Invoice' : 'Invoice'}
+                {isVoided && <span style={{ color: '#b91c1c' }}> — Void</span>}
+              </h1>
               <div className="flex-1">
                 <table className="m-0 h-full w-full table-fixed border-collapse text-xs">
                   <tbody className="h-full">
                     <tr className="h-1/3">
                       <td className="w-[45%] border-b border-r border-black px-2 py-1.5 text-right align-middle font-bold text-black uppercase">Invoice No.</td>
-                      <td className="border-b border-black px-2 py-1.5 text-right align-middle font-bold break-all text-black">{bill.id}</td>
+                      <td className="border-b border-black px-2 py-1.5 text-right align-middle font-bold break-all text-black">{billNumber}</td>
                     </tr>
                     <tr className="h-1/3">
                       <td className="w-[45%] border-b border-r border-black px-2 py-1.5 text-right align-middle font-bold text-black uppercase">Invoice Date</td>
@@ -79,13 +92,37 @@ export default function BillPreview({ bill }) {
           </div>
         </header>
 
+        {isVoided && (
+          <section
+            className="border-t-4 px-5 py-3 text-center"
+            style={{ borderColor: '#b91c1c', backgroundColor: '#fef2f2' }}
+          >
+            <p
+              className="text-base font-extrabold tracking-[0.2em] uppercase"
+              style={{ color: '#b91c1c' }}
+            >
+              Void — this invoice is cancelled and must not be used for payment or tax credit
+            </p>
+            {voidReason && (
+              <p className="mt-1 text-xs font-semibold" style={{ color: '#991b1b' }}>Reason: {voidReason}</p>
+            )}
+            {voidedDate && !Number.isNaN(voidedDate.getTime()) && (
+              <p className="mt-0.5 text-[0.625rem] font-medium" style={{ color: '#b91c1c' }}>
+                Voided on {formatDate(voidedDate.toISOString(), { long: true })}
+              </p>
+            )}
+          </section>
+        )}
+
         {/* Billed To */}
         <section className="w-full box-border border-t border-black p-5">
           <p className="text-[0.625rem] font-bold tracking-[0.16em] text-black uppercase">Billed To</p>
           <p className="mt-2.5 text-base font-extrabold break-words text-black">{bill.customerName}</p>
           <p className="mt-1.5 max-w-md text-xs leading-relaxed break-words text-black">Address: {displayOrNil(bill.customerAddress)}</p>
           <p className="mt-1.5 text-xs text-black">Contact: {displayOrNil(bill.customerPhone)}</p>
-          <p className="mt-1.5 text-xs text-black">GST NO: {displayOrNil(bill.customerGstin)}</p>
+          {gstEnabled && customerGstin && (
+            <p className="mt-1.5 text-xs text-black">GSTIN: {customerGstin}</p>
+          )}
           <p className="mt-1.5 text-xs break-all text-black">Email ID: {displayOrNil(bill.customerEmail)}</p>
         </section>
 
@@ -114,8 +151,8 @@ export default function BillPreview({ bill }) {
                   <td className="border-r border-black px-2 py-2.5 text-center align-top">{item.sno}</td>
                   <td className="border-r border-black px-3 py-2.5 align-top whitespace-pre-line break-words">{item.description}</td>
                   <td className="border-r border-black px-2 py-2.5 text-center align-top tabular-nums">{item.persons}</td>
-                  <td className="border-r border-black px-2 py-2.5 text-right align-top tabular-nums">{formatCurrency(item.pricePerPerson)}</td>
-                  <td className="px-3 py-2.5 text-right align-top tabular-nums">{formatCurrency(item.taxable)}</td>
+                  <td className="border-r border-black px-2 py-2.5 text-right align-top tabular-nums">{formatCurrencyPrecise(item.pricePerPerson)}</td>
+                  <td className="px-3 py-2.5 text-right align-top tabular-nums">{formatCurrencyPrecise(item.taxable)}</td>
                 </tr>
               ))}
             </tbody>
@@ -152,23 +189,39 @@ export default function BillPreview({ bill }) {
           </div>
           <div className="bg-white p-3">
             <dl className="space-y-1 text-xs text-black">
-              <div className="flex items-baseline justify-between gap-3"><dt className="font-medium">BASIC VALUE</dt><dd className="shrink-0 text-right font-semibold tabular-nums">{formatCurrency(totals.subtotal)}</dd></div>
-              <div className="flex items-baseline justify-between gap-3"><dt className="font-medium">CGST @ 9%</dt><dd className="shrink-0 text-right font-semibold tabular-nums">{formatCurrency(cgstAmount)}</dd></div>
-              <div className="flex items-baseline justify-between gap-3"><dt className="font-medium">SGST @ 9%</dt><dd className="shrink-0 text-right font-semibold tabular-nums">{formatCurrency(sgstAmount)}</dd></div>
-              <div className="flex items-baseline justify-between gap-3"><dt className="font-medium">Total GST @ 18%</dt><dd className="shrink-0 text-right font-semibold tabular-nums">{formatCurrency(totalGst)}</dd></div>
+              <div className="flex items-baseline justify-between gap-3"><dt className="font-medium">SUBTOTAL</dt><dd className="shrink-0 text-right font-semibold tabular-nums">{formatCurrencyPrecise(totals.grossAmount)}</dd></div>
               {totals.discount > 0 && (
-                <div className="flex items-baseline justify-between gap-3"><dt className="font-medium">Discount</dt><dd className="shrink-0 text-right font-semibold tabular-nums text-black">− {formatCurrency(totals.discount)}</dd></div>
+                <div className="flex items-baseline justify-between gap-3"><dt className="font-medium">DISCOUNT</dt><dd className="shrink-0 text-right font-semibold tabular-nums text-black">− {formatCurrencyPrecise(totals.discount)}</dd></div>
               )}
+              {gstEnabled ? (
+                <>
+                  <div className="flex items-baseline justify-between gap-3 border-t border-black pt-1.5"><dt className="font-medium">TAXABLE AMOUNT</dt><dd className="shrink-0 text-right font-semibold tabular-nums">{formatCurrencyPrecise(totals.taxableAmount)}</dd></div>
+                  <div className="flex items-baseline justify-between gap-3"><dt className="font-medium">GST RATE</dt><dd className="shrink-0 text-right font-semibold tabular-nums">{gstRate}%</dd></div>
+                  {isInterState ? (
+                    <div className="flex items-baseline justify-between gap-3"><dt className="font-medium">IGST @ {gstRate}%</dt><dd className="shrink-0 text-right font-semibold tabular-nums">{formatCurrencyPrecise(totals.igstAmount)}</dd></div>
+                  ) : (
+                    <>
+                      <div className="flex items-baseline justify-between gap-3"><dt className="font-medium">CGST @ {halfGstRate}%</dt><dd className="shrink-0 text-right font-semibold tabular-nums">{formatCurrencyPrecise(totals.cgstAmount)}</dd></div>
+                      <div className="flex items-baseline justify-between gap-3"><dt className="font-medium">SGST @ {halfGstRate}%</dt><dd className="shrink-0 text-right font-semibold tabular-nums">{formatCurrencyPrecise(totals.sgstAmount)}</dd></div>
+                    </>
+                  )}
+                  <div className="flex items-baseline justify-between gap-3"><dt className="font-medium">TOTAL GST</dt><dd className="shrink-0 text-right font-semibold tabular-nums">{formatCurrencyPrecise(totals.gstAmount)}</dd></div>
+                  <div className="flex items-baseline justify-between gap-3 border-t border-black pt-1.5 font-bold">
+                    <dt>FINAL PAYABLE AMOUNT</dt><dd className="shrink-0 text-right tabular-nums">{formatCurrencyPrecise(totals.finalPayableAmount)}</dd>
+                  </div>
+                </>
+              ) : (
+                <div className="flex items-baseline justify-between gap-3 border-t border-black pt-1.5 font-bold">
+                  <dt>FINAL AMOUNT</dt><dd className="shrink-0 text-right tabular-nums">{formatCurrencyPrecise(totals.finalPayableAmount)}</dd>
+                </div>
+              )}
+              <div className="flex items-baseline justify-between gap-3"><dt className="font-medium">ADVANCE RECEIVED ({bill.paymentMode})</dt><dd className="shrink-0 text-right font-semibold tabular-nums">{formatCurrencyPrecise(totals.advancePaid)}</dd></div>
               <div className="flex items-baseline justify-between gap-3 border-t border-black pt-1.5 font-bold">
-                <dt>Grand Total</dt><dd className="shrink-0 text-right tabular-nums">{formatCurrency(grandTotal)}</dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-3"><dt className="font-medium">Advance Received ({bill.paymentMode})</dt><dd className="shrink-0 text-right font-semibold tabular-nums">{formatCurrency(totals.advancePaid)}</dd></div>
-              <div className="flex items-baseline justify-between gap-3 border-t border-black pt-1.5 font-bold">
-                <dt>{balanceDue <= 0 ? 'Balance Settled' : 'Balance Due'}</dt>
-                <dd className="shrink-0 text-right tabular-nums">{formatCurrency(Math.max(balanceDue, 0))}</dd>
+                <dt>{totals.balanceDue <= 0 ? 'BALANCE SETTLED' : 'BALANCE DUE'}</dt>
+                <dd className="shrink-0 text-right tabular-nums">{formatCurrencyPrecise(Math.max(totals.balanceDue, 0))}</dd>
               </div>
             </dl>
-            <p className="mt-1.5 text-[0.5625rem] font-medium leading-snug text-black">{amountInWords(grandTotal)}</p>
+            <p className="mt-1.5 text-[0.5625rem] font-medium leading-snug text-black">{amountInWords(totals.finalPayableAmount)}</p>
           </div>
         </section>
 

@@ -5,8 +5,15 @@ import { initials } from '../../utils/format'
 import { NAV_LOOKUP } from './nav'
 
 /** Sticky admin top bar — menu (mobile), page title, view-site, user, logout. */
+/** Display-only label for the designated owner account. Authorization still
+ *  uses the Firestore role ("admin") everywhere — this only changes the
+ *  visible header text for this one account. */
+const OWNER_EMAIL = 'avengersholidays14@gmail.com'
+
 export default function AdminHeader({ onMenu }) {
-  const { user, logout, supabaseReady, supabaseError } = useAdminAuth()
+  const { user, logout, supabaseReady, supabaseError, isTester } = useAdminAuth()
+  const isOwnerAccount = user?.email?.trim().toLowerCase() === OWNER_EMAIL
+  const roleLabel = isOwnerAccount ? 'Owner' : user?.role
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const title = NAV_LOOKUP.get(pathname) ?? 'Admin'
@@ -38,7 +45,13 @@ export default function AdminHeader({ onMenu }) {
 
       <span aria-hidden="true" className="hidden h-6 w-px bg-sand-200 sm:block" />
 
-      {!supabaseReady && (
+      {isTester && (
+        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[0.6875rem] font-bold text-amber-700 ring-1 ring-inset ring-amber-200">
+          Tester · read only
+        </span>
+      )}
+
+      {!isTester && !supabaseReady && (
         <span
           title={supabaseError ?? 'Supabase session not established — image uploads will fail.'}
           className="hidden items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[0.6875rem] font-bold text-amber-700 ring-1 ring-inset ring-amber-200 sm:inline-flex"
@@ -53,7 +66,7 @@ export default function AdminHeader({ onMenu }) {
             {user?.name}
           </span>
           <span className="block text-[0.6875rem] font-semibold text-navy-400 capitalize">
-            {user?.role}
+            {roleLabel}
           </span>
         </span>
         <span

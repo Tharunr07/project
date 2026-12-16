@@ -29,6 +29,7 @@ export const DataTable = forwardRef(function DataTable(
     emptyAction,
     footer,
     minWidth,
+    showScrollbar = false,
   },
   ref,
 ) {
@@ -55,7 +56,7 @@ export const DataTable = forwardRef(function DataTable(
 
   return (
     <div className="overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-inset ring-sand-200">
-        <div ref={ref} className="no-scrollbar overflow-x-auto">
+        <div ref={ref} className={showScrollbar ? 'table-scrollbar overflow-x-auto' : 'no-scrollbar overflow-x-auto'}>
         <table className="w-full border-collapse" style={{ minWidth: resolvedMinWidth }}>
           <thead>
             <tr className="border-b border-sand-200 bg-sand-50">

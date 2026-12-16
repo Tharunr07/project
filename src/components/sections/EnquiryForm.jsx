@@ -9,8 +9,10 @@ import {
   Send,
   User,
   Users,
+  X,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { whatsappLink } from '../../data/company'
 import { GROUP_TYPES } from '../../data/constants'
 import { createEnquiry } from '../../firebase/collections/enquiries'
@@ -66,6 +68,7 @@ export default function EnquiryForm({
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(null)
   const [submitError, setSubmitError] = useState(null)
+  const navigate = useNavigate()
 
   // Live catalogue data — same Firestore subscriptions the public pages use.
   const { data: publishedDestinations } = usePublishedDestinations()
@@ -154,6 +157,13 @@ export default function EnquiryForm({
     })
     setErrors({})
     setSubmitError(null)
+  }
+
+  /** × on the success card: dismiss confirmation and return Home. The
+   *  already-submitted enquiry is untouched (no re-submit, no delete). */
+  const closeSuccessToHome = () => {
+    closeSuccess()
+    navigate('/')
   }
 
   return (
@@ -369,7 +379,17 @@ export default function EnquiryForm({
         }
       >
         {submitted && (
-          <div className="text-center">
+          <div className="relative text-center">
+            <button
+              type="button"
+              onClick={closeSuccessToHome}
+              aria-label="Close enquiry confirmation"
+              title="Close"
+              className="absolute top-0 right-0 grid size-11 cursor-pointer place-content-center rounded-full text-navy-400 transition-colors hover:bg-sand-100 hover:text-navy-900 focus-visible:ring-2 focus-visible:ring-navy-500 focus-visible:ring-offset-2 focus-visible:outline-none"
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+
             <span
               aria-hidden="true"
               className="mx-auto grid size-16 place-content-center rounded-full bg-emerald-50 text-emerald-600"

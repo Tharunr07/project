@@ -159,7 +159,6 @@ export default function PackageDetail() {
       <Hero
         size="detail"
         image={pkg.image}
-        eyebrow={`${pkg.category} · ${pkg.destination}`}
         title={pkg.name}
         lead={pkg.shortDescription}
         breadcrumb={[

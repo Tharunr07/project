@@ -16,6 +16,7 @@ export default function ConfirmDialog({
   confirmLabel = 'Delete',
   cancelLabel = 'Cancel',
   tone = 'danger',
+  loading = false,
 }) {
   return (
     <Modal
@@ -24,10 +25,10 @@ export default function ConfirmDialog({
       size="sm"
       footer={
         <>
-          <Button variant="outline" size="sm" onClick={onCancel}>
+          <Button variant="outline" size="sm" onClick={onCancel} disabled={loading}>
             {cancelLabel}
           </Button>
-          <Button variant={tone} size="sm" onClick={onConfirm}>
+          <Button variant={tone} size="sm" onClick={onConfirm} loading={loading} disabled={loading}>
             {confirmLabel}
           </Button>
         </>

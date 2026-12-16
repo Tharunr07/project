@@ -62,7 +62,6 @@ export default function Reviews() {
       <Hero
         size="page"
         image={img.sunriseHill}
-        eyebrow="Traveller stories"
         title="Reviews from the road, unedited"
         lead="Families, colleges, schools, friend circles and corporate teams on what worked — and what we could have done better."
         breadcrumb={[{ label: 'Home', to: '/' }, { label: 'Reviews' }]}

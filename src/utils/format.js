@@ -8,10 +8,23 @@ const inr = new Intl.NumberFormat('en-IN', {
 
 const inrPlain = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 })
 
+const inrPrecise = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+})
+
 /** 340000 → "₹3,40,000" */
 export function formatCurrency(value) {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return '—'
   return inr.format(Number(value))
+}
+
+/** Like formatCurrency, but preserves paise when a tax calculation produces them. */
+export function formatCurrencyPrecise(value) {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—'
+  return inrPrecise.format(Number(value))
 }
 
 /** 340000 → "3,40,000" (no symbol — for table cells that carry their own ₹) */

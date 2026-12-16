@@ -4,12 +4,11 @@ import {
   Eye,
   EyeOff,
   LockKeyhole,
-  ShieldCheck,
   UserRound,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import Logo, { LogoMark } from '../../components/ui/Logo'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { LogoMark } from '../../components/ui/Logo'
 import Button from '../../components/ui/Button'
 import FormInput from '../../components/ui/FormInput'
 import Modal from '../../components/ui/Modal'
@@ -85,14 +84,12 @@ export default function AdminLogin() {
         <span aria-hidden="true" className="absolute inset-0 bg-linear-to-br from-navy-950 via-navy-950/80 to-crimson-900/40" />
 
         <div className="relative flex h-full flex-col justify-between p-12">
-          <Logo size="md" tone="light" to="/" />
+          <Link to="/" aria-label="Avengers Holidays — home" className="shrink-0">
+            <LogoMark size={60} />
+          </Link>
 
           <div>
-            <p className="inline-flex items-center gap-2.5 rounded-full bg-white/10 px-4 py-2 text-xs font-bold tracking-[0.16em] text-bone-200 uppercase ring-1 ring-inset ring-white/20 backdrop-blur-sm">
-              <ShieldCheck size={14} aria-hidden="true" />
-              Internal operations portal
-            </p>
-            <h2 className="mt-6 max-w-md text-balance font-display text-4xl leading-tight font-extrabold text-white">
+            <h2 className="max-w-md text-balance font-display text-4xl leading-tight font-extrabold text-white">
               Trips, bills and travellers — the whole operation on one screen.
             </h2>
             <p className="mt-5 max-w-md text-[1.0625rem] leading-relaxed text-navy-200">
@@ -124,7 +121,9 @@ export default function AdminLogin() {
       <div className="flex items-center justify-center px-5 py-12 sm:px-8">
         <div className="w-full max-w-md rounded-4xl bg-white p-7 shadow-lift sm:p-9">
           <div className="lg:hidden">
-            <Logo size="md" to="/" />
+            <Link to="/" aria-label="Avengers Holidays — home" className="shrink-0">
+              <LogoMark size={60} />
+            </Link>
           </div>
 
           <span

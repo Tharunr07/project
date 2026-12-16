@@ -2,6 +2,7 @@
  * Supabase Storage helpers for the migrated image folders:
  *   - happyclient
  *   - gallery
+ *   - photos (packages, destinations, reviews, route-destinations)
  *
  * Returns the same `{ url, storagePath, fileName }` shape as the Firebase
  * storage helper so callers can stay agnostic.
@@ -13,12 +14,16 @@ export const SUPABASE_FOLDERS = {
   gallery: 'gallery',
   packages: 'photos',
   destinations: 'photos',
+  reviews: 'photos',
+  'route-destinations': 'photos',
 }
 
 /** Path prefix inside the bucket for folders that share a bucket. */
 export const SUPABASE_PATH_PREFIX = {
   packages: 'packages',
   destinations: 'destinations',
+  reviews: 'reviews',
+  'route-destinations': 'route-destinations',
 }
 
 const MAX_BYTES = 10 * 1024 * 1024

@@ -94,7 +94,6 @@ export default function DestinationDetail() {
       <Hero
         size="detail"
         image={destination.heroImage}
-        eyebrow={[destination.category, destination.state].filter(Boolean).join(' · ') || 'Destination'}
         title={destination.name}
         lead={destination.tagline}
         meta={

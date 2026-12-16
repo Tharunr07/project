@@ -102,7 +102,7 @@ export default function CompanyIntroSection() {
           >
             <div className="ci-image-container">
               <img
-                src="/OFFICE.png"
+                src="/office.png"
                 alt="Avengers Holidays — premium travel experiences"
                 className="ci-image"
                 loading="lazy"

@@ -205,15 +205,124 @@ export const bills = [
   },
 ]
 
-/** Bill arithmetic — kept here so the preview and the list always agree. */
-export function deriveBillTotals(bill) {
-  const subtotal = (Number(bill.travellers) || 0) * (Number(bill.pricePerPerson) || 0)
-  const extras = (bill.extraCharges || []).reduce((sum, c) => sum + (Number(c.amount) || 0), 0)
-  const discount = Number(bill.discount) || 0
-  const grandTotal = subtotal + extras - discount
-  const advancePaid = Number(bill.advancePaid) || 0
-  const balanceDue = grandTotal - advancePaid
-  return { subtotal, extras, discount, grandTotal, advancePaid, balanceDue }
+/**
+ * GST configuration is per bill, never global: an admin explicitly enables it
+ * for a transaction. The Generate Bill workflow applies the fixed 18% rate and
+ * the configured company GSTIN; older bills keep their saved rate and GSTIN.
+ */
+export const GST_TYPE_INTRA = 'CGST_SGST'
+export const GST_TYPE_INTER = 'IGST'
+
+/** Fixed rate applied by the admin Generate Bill workflow. */
+export const GST_RATE = 18
+
+export const GST_TYPES = [
+  { value: GST_TYPE_INTRA, label: 'CGST + SGST (intra-state)' },
+  { value: GST_TYPE_INTER, label: 'IGST (inter-state)' },
+]
+
+/** Clamp a GST rate to the valid 0–100% range. */
+export function normalizeGstRate(value) {
+  const rate = Number(value)
+  if (!Number.isFinite(rate)) return 0
+  return Math.min(Math.max(rate, 0), 100)
+}
+
+/** "18" → "18%", "2.5" → "2.5%" (no unnecessary trailing zeros). */
+export function formatGstRate(value) {
+  const rate = normalizeGstRate(value)
+  return Number.isInteger(rate) ? String(rate) : String(Number(rate.toFixed(2)))
+}
+
+const roundTwo = (value) => Math.round((Number(value) || 0) * 100) / 100
+
+const savedAmount = (value) => {
+  if (value === null || value === undefined || value === '') return null
+  const amount = Number(value)
+  return Number.isFinite(amount) ? roundTwo(amount) : null
+}
+
+/**
+ * Bill arithmetic — kept here so the generator, list, preview and PDF all
+ * derive exactly the same figures.
+ *
+ *   Taxable Amount = (Travellers × Rate) + Extras − Discount
+ *   GST Amount     = Taxable Amount × GST Rate ÷ 100
+ *   Final Payable  = Taxable Amount + GST Amount
+ *
+ * Saved GST amounts are authoritative when shown (`useSaved`, default). The
+ * generator passes `{ useSaved: false }` while building a fresh snapshot, so a
+ * rate/discount change is recalculated once and old bills are never re-rated.
+ */
+export function deriveBillTotals(bill = {}, { useSaved = true } = {}) {
+  const subtotal = Math.max(0, (Number(bill.travellers) || 0) * (Number(bill.pricePerPerson) || 0))
+  const extras = (bill.extraCharges || []).reduce(
+    (sum, charge) => sum + Math.max(0, Number(charge.amount) || 0),
+    0,
+  )
+  const grossAmount = subtotal + extras
+  const discount = Math.max(0, Number(bill.discount) || 0)
+  const computedTaxable = roundTwo(Math.max(0, grossAmount - discount))
+
+  const gstEnabled = bill.gstEnabled === true
+  const gstType = gstEnabled && bill.gstType === GST_TYPE_INTER ? GST_TYPE_INTER : GST_TYPE_INTRA
+  const gstRate = gstEnabled ? normalizeGstRate(bill.gstRate) : 0
+
+  const taxableAmount = (useSaved ? savedAmount(bill.taxableAmount) : null) ?? computedTaxable
+  const computedGst = gstEnabled ? roundTwo((taxableAmount * gstRate) / 100) : 0
+  const gstAmount =
+    (useSaved && gstEnabled ? savedAmount(bill.gstAmount) : null) ?? computedGst
+  let cgstAmount = 0
+  let sgstAmount = 0
+  let igstAmount = 0
+  if (gstEnabled && gstType === GST_TYPE_INTER) {
+    igstAmount = (useSaved ? savedAmount(bill.igstAmount) : null) ?? gstAmount
+  } else if (gstEnabled) {
+    cgstAmount = (useSaved ? savedAmount(bill.cgstAmount) : null) ?? roundTwo(gstAmount / 2)
+    sgstAmount = (useSaved ? savedAmount(bill.sgstAmount) : null) ?? roundTwo(gstAmount - cgstAmount)
+  }
+
+  const finalPayableAmount =
+    (useSaved && gstEnabled ? savedAmount(bill.finalPayableAmount) : null) ??
+    roundTwo(taxableAmount + gstAmount)
+  const advancePaid = Math.max(0, Number(bill.advancePaid) || 0)
+  const balanceDue = roundTwo(finalPayableAmount - advancePaid)
+
+  return {
+    subtotal,
+    extras,
+    grossAmount,
+    discount,
+    taxableAmount,
+    gstEnabled,
+    gstType: gstEnabled ? gstType : null,
+    gstRate,
+    gstAmount,
+    cgstAmount,
+    sgstAmount,
+    igstAmount,
+    finalPayableAmount,
+    /* Existing callers use grandTotal as the amount actually payable. */
+    grandTotal: finalPayableAmount,
+    advancePaid,
+    balanceDue,
+  }
+}
+
+/** The frozen GST snapshot persisted alongside each bill. */
+export function billGstPayload(bill = {}) {
+  const totals = deriveBillTotals(bill, { useSaved: false })
+  return {
+    gstEnabled: totals.gstEnabled,
+    gstType: totals.gstType,
+    gstRate: totals.gstRate,
+    taxableAmount: totals.taxableAmount,
+    gstAmount: totals.gstAmount,
+    cgstAmount: totals.cgstAmount,
+    sgstAmount: totals.sgstAmount,
+    igstAmount: totals.igstAmount,
+    finalPayableAmount: totals.finalPayableAmount,
+  }
 }
 
 export const getBillById = (id) => bills.find((b) => b.id === id)

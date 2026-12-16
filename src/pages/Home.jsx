@@ -8,7 +8,6 @@ import CompanyIntroSection from '../components/sections/CompanyIntroSection'
 import CinematicHero from '../components/sections/CinematicHero'
 import TestimonialCarousel from '../components/sections/TestimonialCarousel'
 import BusRouteJourney from '../components/sections/BusRouteJourney'
-import MostVisitedDestinations from '../components/sections/MostVisitedDestinations'
 import TrustStrip from '../components/sections/TrustStrip'
 import Button from '../components/ui/Button'
 import SectionTitle from '../components/ui/SectionTitle'
@@ -156,9 +155,6 @@ export default function Home() {
 
       {/* ── 6. Destination Bus / South India Journey ───────────────────── */}
       <BusRouteJourney />
-
-      {/* ── 6b. South India's Most Visited Places ─────────────────────── */}
-      <MostVisitedDestinations />
 
       {/* ── 7c. Featured packages ──────────────────────────────────────── */}
       {featuredPackages.length > 0 && (

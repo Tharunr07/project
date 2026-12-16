@@ -20,7 +20,6 @@ export default function Contact() {
       <Hero
         size="page"
         image={img.lakeBoats}
-        eyebrow="Contact us"
         title="Talk to a coordinator, not a call queue"
         lead={`Call ${company.phonePrimary}, message us on WhatsApp, or drop into the Coimbatore office — the person who plans your trip is the person who answers.`}
         breadcrumb={[{ label: 'Home', to: '/' }, { label: 'Contact' }]}

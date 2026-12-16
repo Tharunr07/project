@@ -31,10 +31,15 @@ export default function DestinationCard({ destination, delay = 0 }) {
           className="absolute inset-0 bg-linear-to-t from-navy-950/80 via-navy-950/20 to-transparent"
         />
 
-        <span className="absolute top-4 left-4">
+        <span className="absolute top-4 left-4 flex flex-wrap gap-2">
           <Badge tone="glass" size="sm" icon={MapPin}>
             {destination.state}
           </Badge>
+          {destination.popular && (
+            <Badge tone="crimson" size="sm">
+              Popular
+            </Badge>
+          )}
         </span>
 
         <span className="absolute right-4 bottom-4 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-navy-900 shadow-card backdrop-blur">

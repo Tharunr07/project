@@ -16,6 +16,7 @@ import PackageDetail from './pages/PackageDetail'
 import Packages from './pages/Packages'
 import Reviews from './pages/Reviews'
 import AdminBills from './pages/admin/AdminBills'
+import AdminCompany from './pages/admin/AdminCompany'
 import AdminDashboard from './pages/admin/AdminDashboard'
 import AdminDestinations from './pages/admin/AdminDestinations'
 import AdminEnquiries from './pages/admin/AdminEnquiries'
@@ -99,6 +100,14 @@ export default function App() {
             <Route path="route-destinations" element={<AdminRouteDestinations />} />
             <Route path="reports" element={<AdminReports />} />
             <Route path="trip-history" element={<AdminTripHistory />} />
+            <Route
+              path="company"
+              element={
+                <RequireAuth adminStrict>
+                  <AdminCompany />
+                </RequireAuth>
+              }
+            />
             <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
           </Route>
         </Routes>
